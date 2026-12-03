@@ -1,5 +1,8 @@
 # Project Status, Decisions and Evidence Register
 
+**2026-12-03 — Harness-driven continuation adoption:** Owner requests Language Platform methodology transfer. Reconciled #178 merged at `5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e`, exact head `7b238e2dc828667455350349e4534ee625c42e59`; [CI](https://github.com/Rofikali/design-platform/actions/runs/45555350746), [cross-browser](https://github.com/Rofikali/design-platform/actions/runs/45555350725), [audit](https://github.com/Rofikali/design-platform/actions/runs/45555350700), main CI/audit passed at inspection. Typography closed PARTIAL; bounded vector specification next. Three open dependency PRs #179–181 must be reviewed independently; no dependency merge or advisory remediation inferred. Adopt verified planning/checkpoint/CI-first rules; existing five-PR enforcement remains until a separate reviewed completion-policy migration. No new scheduler, dispatcher, spend, publication or product implementation. Read the scoped harness contract. [Contract](harness-continuation.md).
+
+
 > **Owner-autonomous PR governance (23 Nov 2026):** [zero-human-approval ruleset and documentation reconciliation](autopilot-zero-human-review.md). This register is generated from a dated JSON snapshot; GitHub live CI and merge state take precedence.
 
 **Decision 2026-11-21:** Previous semantic-table feature is closed to further table-only iteration after merged PR #153. At that historical checkpoint accessible layering was NOW (0/5), but it later closed PARTIAL; DP-M3-IMAGE was ACTIVE (1/5) after merged PR #165. Do not reuse this dated decision as the live task selector. The [feature-delivery policy](feature-delivery-policy.md) distinguishes source merged, hosted CI verified, local Ubuntu/Compose NOT RUN, screen-reader/physical print NOT RUN and release not authorized.
@@ -8,15 +11,15 @@
 
 <!-- milestone-sync:start -->
 <!-- GENERATED from docs/engineering/milestone-record.json by scripts/sync-milestone-docs.mjs. DO NOT EDIT. -->
-### Milestone snapshot (generated: 2026-11-25)
+### Milestone snapshot (generated: 2026-12-03)
 
-**Reference main:** 13ec3d4b66270c07dc5e3e02e0d51d2025153096 (dated snapshot; re-check live GitHub before acting).
+**Reference main:** 5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-M3-TYPO-01 — Advanced typography and multilingual font handling** [PR_OPEN]. [PR #178](https://github.com/Rofikali/design-platform/pull/178)
+**NOW:** **DP-M3-VECTOR-01 — Bounded vector shape library** [READY].
 
-**NEXT:** DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
+**NEXT:** DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature budget:** DP-M3-TYPO — 5/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
+**Feature budget:** DP-M3-VECTOR — 0/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -48,8 +51,8 @@
 | DP-M3-LAYERS-01 — Accessible element layering and ordering | DEFERRED | [PR #159](https://github.com/Rofikali/design-platform/pull/159) [Issue #158](https://github.com/Rofikali/design-platform/issues/158) | Four Layers PRs merged with CI evidence; browser stacking, keyboard and export acceptance remains partial in issue #158. Manual #82/#85 and native Ubuntu Compose NOT RUN. |
 | DP-M3-ALIGN-01 — Basic alignment and optional snapping | DEFERRED | [PR #164](https://github.com/Rofikali/design-platform/pull/164) | PRs #160 #162 #163 #164 merged; keyboard alignment and opt-in pointer snapping implemented. Manual screen reader #82, physical print #85 and native Ubuntu Compose NOT RUN; security release #118 OPEN. Closed PARTIAL without a fifth PR. |
 | DP-M3-IMAGE-01 — Foreground image element authoring | MERGED | [PR #172](https://github.com/Rofikali/design-platform/pull/172) | PR #172 merged staged v6 raster utilities only. Feature CLOSED/PARTIAL (5/5); production editor, history/autosave and PNG/print parity incomplete. Exact-head and integrated CI not verified; no release approval. |
-| DP-M3-TYPO-01 — Advanced typography and multilingual font handling | PR_OPEN | [PR #178](https://github.com/Rofikali/design-platform/pull/178) | #178 multilingual baseline: prior-head cross-browser failure was ambiguous selected text/resize-handle locator. Corrected selector and WASM export status check; latest CI pending. Font adoption/glyph/print gates remain unverified. |
-| DP-M3-VECTOR-01 — Bounded vector shape library | PLANNED | — | Add ellipses, lines, arrows, triangles, stars, rounded shapes and polygons as typed elements with bounded geometry, keyboard/history/PNG/print parity; never accept unsafe SVG. |
+| DP-M3-TYPO-01 — Advanced typography and multilingual font handling | MERGED | [PR #178](https://github.com/Rofikali/design-platform/pull/178) | PR #178 exact-head CI, cross-browser export and audit passed; main CI/audit passed. Multilingual ink baseline only; font binaries, licensing, actual glyph/IME, embedding and physical print remain unverified. |
+| DP-M3-VECTOR-01 — Bounded vector shape library | READY | — | Prepare bounded typed-vector shape contract, schema migration, Rust/WASM validation, history, keyboard and PNG/print parity; inspect current implementation first. No unsafe SVG; no product implementation or release claim. |
 | DP-M3-PRECISION-01 — Optional guides rulers and precision layout | PLANNED | — | Opt-in rulers, guide lines, margins, safe-area overlays and spacing measurement without changing established alignment/snapping or default exports. |
 | DP-M3-OBJECT-01 — Optional object grouping locking rotation and styles | PLANNED | — | Future grouped transforms, lock, flip, rotation, opacity and fills; require bounded schema, accessibility, selection/history and output parity; no bulk editor rewrite. |
 | DP-M4-EXAM-PAGES-01 — Multi-page exam documents and print pagination | PLANNED | — | Design and test a versioned multi-page model, A4 pagination, headers, footers and page numbers with compatibility to v1-v5; manual physical print remains an external release gate. |

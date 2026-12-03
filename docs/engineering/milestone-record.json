@@ -1,11 +1,10 @@
 {
   "schema_version": 1,
   "repository": "Rofikali/design-platform",
-  "snapshot_date": "2026-11-25",
-  "reference_main_sha": "13ec3d4b66270c07dc5e3e02e0d51d2025153096",
-  "now_id": "DP-M3-TYPO-01",
+  "snapshot_date": "2026-12-03",
+  "reference_main_sha": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
+  "now_id": "DP-M3-VECTOR-01",
   "next_ids": [
-    "DP-M3-VECTOR-01",
     "DP-M3-PRECISION-01",
     "DP-SEC-01",
     "DP-M1-ACC-02",
@@ -228,17 +227,17 @@
       "id": "DP-M3-TYPO-01",
       "feature_id": "DP-M3-TYPO",
       "title": "Advanced typography and multilingual font handling",
-      "status": "PR_OPEN",
-      "summary": "#178 multilingual baseline: prior-head cross-browser failure was ambiguous selected text/resize-handle locator. Corrected selector and WASM export status check; latest CI pending. Font adoption/glyph/print gates remain unverified.",
+      "status": "MERGED",
+      "summary": "PR #178 exact-head CI, cross-browser export and audit passed; main CI/audit passed. Multilingual ink baseline only; font binaries, licensing, actual glyph/IME, embedding and physical print remain unverified.",
       "pr": 178,
-      "sha": "ba0136e47bbf7023266dae285e116458d1695660"
+      "sha": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e"
     },
     {
       "id": "DP-M3-VECTOR-01",
       "feature_id": "DP-M3-VECTOR",
       "title": "Bounded vector shape library",
-      "status": "PLANNED",
-      "summary": "Add ellipses, lines, arrows, triangles, stars, rounded shapes and polygons as typed elements with bounded geometry, keyboard/history/PNG/print parity; never accept unsafe SVG."
+      "status": "READY",
+      "summary": "Prepare bounded typed-vector shape contract, schema migration, Rust/WASM validation, history, keyboard and PNG/print parity; inspect current implementation first. No unsafe SVG; no product implementation or release claim."
     },
     {
       "id": "DP-M3-PRECISION-01",
@@ -321,7 +320,7 @@
   "feature_delivery": {
     "policy_start": "2026-11-21",
     "max_prs_per_feature": 5,
-    "active_feature_id": "DP-M3-TYPO",
+    "active_feature_id": "DP-M3-VECTOR",
     "features": [
       {
         "id": "DP-M2-TABLE",
@@ -373,7 +372,7 @@
       {
         "id": "DP-M3-TYPO",
         "title": "Advanced typography and multilingual font handling",
-        "state": "ACTIVE",
+        "state": "CLOSED",
         "prs": [
           174,
           175,
@@ -381,14 +380,15 @@
           177,
           178
         ],
-        "notes": "PRs #174–#177 merged; #178 OPEN, 5/5. Prior head ba0136e cross-browser failed on selected text/resize-handle locator ambiguity; Chromium legacy exports, Rust core, doc sync and JS audit passed. Scoped selector and WASM export assertion corrected; final-head CI pending. Font binaries, glyph/IME and embedding/physical print gates unmet; close PARTIAL at cap if unresolved. No sixth PR."
+        "notes": "PRs #174–#178 merged; #178 final exact head 7b238e2dc828667455350349e4534ee625c42e59 passed CI, cross-browser and audit. Five PRs recorded. Font adoption and manual glyph/IME/print remain outstanding.",
+        "outcome": "PARTIAL"
       },
       {
         "id": "DP-M3-VECTOR",
         "title": "Bounded vector shape library",
-        "state": "PLANNED",
+        "state": "ACTIVE",
         "prs": [],
-        "notes": "Candidate only; NOT STARTED, 0/5 opened feature PRs. Requires closure of current ACTIVE image feature, scoped acceptance, documented dependencies and live GitHub/owner review. See docs/product/advanced-feature-roadmap.md and docs/engineering/advanced-feature-acceptance.md."
+        "notes": "Next independent feature selected after typography closure. Prepare bounded typed-shape specification and dependency/acceptance review first. No implementation or PR count yet; preserve schema and existing security/manual gates."
       },
       {
         "id": "DP-M3-PRECISION",
