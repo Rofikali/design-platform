@@ -23,6 +23,7 @@ jobs:
         run: |
           node --check scripts/native-free-static-evidence.mjs
           node --check scripts/native-free-dependency-experiment.mjs
+          node --check scripts/native-free-minimatch-probe.mjs
           node --test scripts/native-free-static-evidence.check.mjs scripts/native-free-dependency-experiment.check.mjs
       - name: Install exact package manager
         run: |
@@ -41,6 +42,7 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
           test ! -e generated/design-wasm
           sha256sum package.json pnpm-lock.yaml
+          node scripts/native-free-minimatch-probe.mjs
       - name: Actual TypeScript checks
         run: |
           pnpm exec nuxt typecheck

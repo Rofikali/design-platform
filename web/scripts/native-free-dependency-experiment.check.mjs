@@ -16,3 +16,11 @@ test('preserve direct dependencies, original manifest and tar override',()=>{
  assert.equal(original.pnpm.overrides['node-forge'],'1.4.2');
  assert.equal(candidateManifest(original,'10.2.6').pnpm.overrides['readdir-glob>minimatch'],undefined);
 });
+
+test('major experiment narrowly scopes the already locked 11.0.10 version',()=>{
+ const original={dependencies:{nuxt:'4.7.1'},pnpm:{overrides:{'node-forge':'1.4.2','@mapbox/node-pre-gyp>tar':'8.0.2'}}};
+ const c=candidateManifest(original,'10.2.6',true);
+ assert.deepEqual(c.pnpm.overrides,{'node-forge':'1.4.4','@mapbox/node-pre-gyp>tar':'8.0.2','readdir-glob>minimatch':'11.0.10'});
+ assert.deepEqual(c.dependencies,original.dependencies);
+ assert.equal(original.pnpm.overrides['readdir-glob>minimatch'],undefined);
+});
