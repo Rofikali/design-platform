@@ -319,13 +319,13 @@ The owner enabled an independent ChatGPT task named **Design Platform Autopilot*
 <!-- GENERATED from docs/engineering/milestone-record.json by scripts/sync-milestone-docs.mjs. DO NOT EDIT. -->
 ### Milestone snapshot (generated: 2026-12-08)
 
-**Reference main:** 658d751d60993e22043f5091bde0f50bad1900b0 (dated snapshot; re-check live GitHub before acting).
+**Reference main:** b0fcdf08c9314f8d77e446c6bda93db12eeb8f07 (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate** [CI_PENDING]. [PR #195](https://github.com/Rofikali/design-platform/pull/195) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
+**NOW:** **DP-M3-VECTOR-01 — Bounded vector shape library** [READY].
 
-**NEXT:** DP-STATIC-190-02 [PLANNED] [Issue #190](https://github.com/Rofikali/design-platform/issues/190); DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
+**NEXT:** DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature budget:** DP-STATIC-190 — 1/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
+**Feature budget:** DP-M3-VECTOR — 0/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -340,3 +340,6 @@ Owner authorizes create/read/update/modify/delete, PR creation, documented self-
 
 
 **2026-12-08 dependency promotion:** PR #195 recovers the exact verified candidate lock, retains direct pins and adds a scoped minimatch parent regression; see `docs/security/dp-static-190-dependencies.md`. Protected CI pending. No release approval.
+
+
+**2026-12-08 — Static integration checkpoint:** #195 merged at b0fcdf08; all seven PR and six applicable integrated main jobs passed, JS audit zero known advisories. Count actual opened #191–193, #195–196 (5/5), close static integration PARTIAL. Diagnostic branches retained; static production profile deferred, no sixth PR or renamed continuation to evade cap. Advance distinct previously planned vector lane, subject to existing no-new-native-code constraint. See [PR accounting and acceptance](docs/engineering/static-integration-closure-2026-12-08.md).

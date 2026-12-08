@@ -2,11 +2,9 @@
   "schema_version": 1,
   "repository": "Rofikali/design-platform",
   "snapshot_date": "2026-12-08",
-  "reference_main_sha": "658d751d60993e22043f5091bde0f50bad1900b0",
-  "now_id": "DP-STATIC-190-01",
+  "reference_main_sha": "b0fcdf08c9314f8d77e446c6bda93db12eeb8f07",
+  "now_id": "DP-M3-VECTOR-01",
   "next_ids": [
-    "DP-STATIC-190-02",
-    "DP-M3-VECTOR-01",
     "DP-M3-PRECISION-01",
     "DP-SEC-01",
     "DP-M1-ACC-02",
@@ -238,8 +236,8 @@
       "id": "DP-M3-VECTOR-01",
       "feature_id": "DP-M3-VECTOR",
       "title": "Bounded vector shape library",
-      "status": "PLANNED",
-      "summary": "Bounded typed-vector specification prepared. Implement after security remediation and main verification; preserve legacy schemas, geometry, history, accessibility and export parity."
+      "status": "READY",
+      "summary": "Previously planned distinct vector geometry outcome. Inspect specification, native browser/schema compatibility and scope before code. Do not add C/Rust or weaken validation. Static profile deferred at prior feature cap."
     },
     {
       "id": "DP-M3-PRECISION-01",
@@ -352,24 +350,25 @@
       "id": "DP-STATIC-190-01",
       "feature_id": "DP-STATIC-190",
       "title": "Reconcile and promote reviewed dependency candidate",
-      "status": "CI_PENDING",
+      "status": "MERGED",
       "issue": 190,
-      "summary": "PR #195 promotes artifact-bound lock 9136f46d, node-forge 1.4.4 and scoped minimatch 11.0.10. Parent probe added; protected CI and fresh audit pending. No new native code.",
-      "pr": 195
+      "summary": "PR #195 merged b0fcdf08; 7/7 PR and 6/6 integrated checks passed, zero known JS advisories. #196 duplicate closed, identical lock verified. Major overrides remain tracked.",
+      "pr": 195,
+      "sha": "b0fcdf08c9314f8d77e446c6bda93db12eeb8f07"
     },
     {
       "id": "DP-STATIC-190-02",
       "feature_id": "DP-STATIC-190",
       "title": "Separate explicit static production profile",
-      "status": "PLANNED",
+      "status": "DEFERRED",
       "issue": 190,
-      "summary": "Preserve historical WASM adapter and existing CI; introduce explicit TypeScript-only static profile, scoped build contract and acceptance tests. No wholesale diagnostic merge or release."
+      "summary": "Not integrated. Diagnostic evidence retained; feature cap exhausted after five actual opened PRs. Do not reopen or relabel same outcome to evade cap. Reassess through explicit governance decision."
     }
   ],
   "feature_delivery": {
     "policy_start": "2026-11-21",
     "max_prs_per_feature": 5,
-    "active_feature_id": "DP-STATIC-190",
+    "active_feature_id": "DP-M3-VECTOR",
     "features": [
       {
         "id": "DP-M2-TABLE",
@@ -435,9 +434,9 @@
       {
         "id": "DP-M3-VECTOR",
         "title": "Bounded vector shape library",
-        "state": "PLANNED",
+        "state": "ACTIVE",
         "prs": [],
-        "notes": "Specification prepared; preempted by independently tracked P0 security issue #185. Zero feature PRs opened; promote after required remediation and main evidence."
+        "notes": "Distinct previously planned vector geometry outcome; active after DP-STATIC-190 closed PARTIAL at cap. Begin bounded specification and TypeScript implementation only; preserve schema/WASM parity, no new C/Rust development. If parity requires new native code, block and record."
       },
       {
         "id": "DP-M3-PRECISION",
@@ -539,11 +538,16 @@
       {
         "id": "DP-STATIC-190",
         "title": "Native-free static product integration",
-        "state": "ACTIVE",
+        "state": "CLOSED",
         "prs": [
-          195
+          191,
+          192,
+          193,
+          195,
+          196
         ],
-        "notes": "Governance PR #194 merged; integrated main passed. #195 promotes exact recovered candidate lock and parent compatibility test. Required protected checks and fresh audit pending; no production release."
+        "notes": "All five actual opened PRs counted: #191-193 isolated diagnostics closed unmerged, #195 merged and integrated checks passed, #196 duplicate closed. Zero known JS advisories on integrated main; static profile remains deferred under exhausted feature cap.",
+        "outcome": "PARTIAL"
       }
     ]
   }
