@@ -1099,3 +1099,5 @@ Review the roadmap at least once per milestone and before a public release. Do n
 Build a dependable design tool that solves a real problem for teachers, tutors and small businesses. Start local and free where practical; introduce paid infrastructure only when real user needs justify it. Protect customer documents, make exports trustworthy, measure costs and value, and grow in small verified steps.
 
 **The next task is M1 reliability/security evidence and remediation. The next product feature after that is schema-v5 Semantic Tables, unless the evidence from M1 reveals a more urgent blocker.**
+
+> Dependency maintenance policy (2026-12-08, proposed): GitHub Dependabot npm updates limited to `web/package.json` and `web/pnpm-lock.yaml` may pass the feature identity gate without consuming a product feature slot. All security, compatibility, CI and merge requirements remain mandatory. See issue #118; no release authorization.
