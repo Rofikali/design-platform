@@ -319,13 +319,13 @@ The owner enabled an independent ChatGPT task named **Design Platform Autopilot*
 <!-- GENERATED from docs/engineering/milestone-record.json by scripts/sync-milestone-docs.mjs. DO NOT EDIT. -->
 ### Milestone snapshot (generated: 2026-12-08)
 
-**Reference main:** 338be1e6207b2f1bedf65c2fc1e53470c0f23dd0 (dated snapshot; re-check live GitHub before acting).
+**Reference main:** 658d751d60993e22043f5091bde0f50bad1900b0 (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate** [READY]. [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
+**NOW:** **DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate** [CI_PENDING]. [PR #195](https://github.com/Rofikali/design-platform/pull/195) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
 
 **NEXT:** DP-STATIC-190-02 [PLANNED] [Issue #190](https://github.com/Rofikali/design-platform/issues/190); DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature budget:** DP-STATIC-190 — 0/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
+**Feature budget:** DP-STATIC-190 — 1/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -337,3 +337,6 @@ The owner enabled an independent ChatGPT task named **Design Platform Autopilot*
 ## 2026-12-08 — Native-free static production integration lane
 
 Owner authorizes create/read/update/modify/delete, PR creation, documented self-review and eligible merges; existing checks, review threads and branch protection remain mandatory. See [static integration decision](docs/engineering/static-integration-2026-12-08.md) (repository-root path) and #190. No new C/Rust development, deployment or spend; existing required CI may run its native regression jobs until a separately reviewed transition.
+
+
+**2026-12-08 dependency promotion:** PR #195 recovers the exact verified candidate lock, retains direct pins and adds a scoped minimatch parent regression; see `docs/security/dp-static-190-dependencies.md`. Protected CI pending. No release approval.

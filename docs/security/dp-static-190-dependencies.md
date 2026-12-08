@@ -1,0 +1,10 @@
+# DP-STATIC-190 — Scoped dependency remediation
+
+Candidate only until exact PR and integrated main checks pass. Current base 658d751d60993e22043f5091bde0f50bad1900b0 includes merged governance PR #194; both integrated workflows 48019109848 and 48019110112 succeeded.
+
+## Provenance and review
+Downloaded artifact 16148340537 from run 48016480882. Archive SHA-256 222785a299b0e83b5dac0bfede2a1e56e38c981475816ecc4ba5ad3ddf75ceee matches GitHub metadata. Extracted generated lock SHA-256 9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0 (221834 bytes); candidate manifest adc27912eea45fd339d630e754942a5ae7cb1081ec8bb6c93a129036f4943ee8. Reconstructed exact lock bytes from canonical lock 2e2057bdf9b016c290155cad8cd0ec8ad7bcba29857a649ccf384a9c9264b170 and extracted candidate stanzas; SHA-256 matched actual artifact. No invented integrity values. Manifest deliberately excludes diagnostic build script; all canonical scripts and direct versions retained. No app source or WASM change.
+
+Node-forge 1.4.2 → 1.4.4; readdir-glob 3.0.0 resolves minimatch 11.0.10 instead of 10.2.6; remove unreferenced 10.2.6 entry. Existing scoped tar 8.0.2 retained. Diagnostic observed zero advisories in run 48016480882 vs seven on prior main. Audit result is time-bound. The scoped minimatch override is outside parent's ^10.2.2 range; bounded actual recursive enumeration and named API checks passed under both baseline/candidate. This is not complete API equivalence. Existing tar major risk remains. Add actual parent fixture to canonical JS audit job; no relaxation of audit severity, mandatory checks or review. Full protected native and frontend regressions required, fresh audit output reviewed before merge. No new native development; legacy CI may invoke Rust. Future dependency upgrades that change parent version or range must deliberately revise the probe and re-test. Rollback by reverting PR; prior lock retains known findings and must not be represented as release-ready.
+
+No publication, paid service or production authorization. Independent security/licensing and static integration remain outstanding.
