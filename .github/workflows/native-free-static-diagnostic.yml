@@ -50,3 +50,7 @@ jobs:
           test ! -e generated/design-wasm
           if find .output/public -type f -name '*design_wasm*' -print -quit | grep -q .; then exit 1; fi
           echo 'NATIVE_FREE_CROSS_BROWSER passed; TypeScript-only profile; no release authority.'
+      - name: Verify exact static artifact and dependency evidence
+        run: |
+          node --test scripts/native-free-static-evidence.test.mjs
+          node scripts/native-free-static-evidence.mjs
