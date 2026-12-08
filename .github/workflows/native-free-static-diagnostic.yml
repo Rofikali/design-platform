@@ -24,7 +24,10 @@ jobs:
           node --check scripts/native-free-static-evidence.mjs
           node --check scripts/native-free-dependency-experiment.mjs
           node --check scripts/native-free-minimatch-probe.mjs
-          node --test scripts/native-free-static-evidence.check.mjs scripts/native-free-dependency-experiment.check.mjs
+          node --check scripts/native-free-static-csp.mjs
+          node --check scripts/native-free-static-server.mjs
+          node --check scripts/export-cross-browser.mjs
+          node --test scripts/native-free-static-evidence.check.mjs scripts/native-free-dependency-experiment.check.mjs scripts/native-free-static-csp.check.mjs
       - name: Install exact package manager
         run: |
           npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund pnpm@10.11.0
@@ -69,6 +72,8 @@ jobs:
       - name: Verify exact static artifact and dependency evidence
         run: |
           node scripts/native-free-static-evidence.mjs
+      - name: Generate detached candidate security headers
+        run: node scripts/native-free-static-csp.mjs "$RUNNER_TEMP/native-free-candidate-headers.txt"
       - name: Retain generated candidate configuration for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -76,5 +81,6 @@ jobs:
           path: |
             web/package.json
             web/pnpm-lock.yaml
+            ${{ runner.temp }}/native-free-candidate-headers.txt
           retention-days: 3
           if-no-files-found: error

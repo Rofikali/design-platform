@@ -59,9 +59,45 @@ function stop(child) {
   }
 }
 
+async function watchPolicy(context){
+ await context.addInitScript(()=>{
+  window.__dpPolicyViolations=[];
+  document.addEventListener('securitypolicyviolation',e=>window.__dpPolicyViolations.push(e.effectiveDirective));
+ });
+}
+async function assertPolicyClean(page){
+ const violations=await page.evaluate(()=>window.__dpPolicyViolations??['missing-observer']);
+ if(violations.length)throw Error('Unexpected CSP directives: '+JSON.stringify(violations));
+}
+async function verifyPolicy(browserName,browser){
+ const context=await browser.newContext({serviceWorkers:'block'});
+ try{
+  await watchPolicy(context);
+  let attempted=0;
+  await context.route('https://example.invalid/**',route=>{attempted++;return route.abort();});
+  const page=await context.newPage();
+  const response=await page.goto(baseUrl,{waitUntil:'networkidle'});
+  const headers=await response.allHeaders();
+  if(!headers['content-security-policy']?.includes("script-src-attr 'none'")||headers['x-content-type-options']!=='nosniff')throw Error('Missing enforced security headers');
+  await page.locator('.design-page').waitFor();
+  await assertPolicyClean(page);
+  const result=await page.evaluate(async()=>{
+   window.__dpUnexpectedInline=false;
+   const script=document.createElement('script');
+   script.textContent='window.__dpUnexpectedInline=true';
+   document.head.append(script);
+   let rejected=false;try{await fetch('https://example.invalid/dp-csp-negative');}catch{rejected=true;}
+   return {inline:window.__dpUnexpectedInline,rejected};
+  });
+  await page.waitForFunction(()=>window.__dpPolicyViolations.some(d=>d.startsWith('script-src'))&&window.__dpPolicyViolations.includes('connect-src'));
+  if(result.inline||!result.rejected||attempted!==0)throw Error('CSP negative probe failed');
+  process.stdout.write('PASS: '+browserName+' enforced CSP rejects unapproved inline script and external fetch\n');
+ }finally{await context.close();}
+}
 async function verifyExport(browserName, browser, template, expectedWidth, expectedHeight) {
   const context = await browser.newContext({ acceptDownloads: true });
   try {
+    await watchPolicy(context);
     const page = await context.newPage();
     const external = [];
     page.on("request", request => {
@@ -112,6 +148,7 @@ async function verifyExport(browserName, browser, template, expectedWidth, expec
       throw new Error(`${browserName} ${template} export announcement missing: ${JSON.stringify(messages.slice(-10))}; ${error.message}`);
     });
     if (external.length) throw new Error(`${browserName} ${template}: external HTTP requests observed`);
+    await assertPolicyClean(page);
     process.stdout.write(`PASS: ${browserName} ${template} PNG ${width}×${height} (${png.length} bytes)\n`);
   } finally {
     await context.close();
@@ -122,6 +159,7 @@ async function verifyExport(browserName, browser, template, expectedWidth, expec
 async function verifyMultilingual(browserName, browser) {
   const context = await browser.newContext({ acceptDownloads: true });
   try {
+    await watchPolicy(context);
     const page = await context.newPage();
     const external = [];
     page.on("request", request => {
@@ -202,6 +240,7 @@ async function verifyMultilingual(browserName, browser) {
     if (ink.some(row => row.pixels < 50) || external.length) {
       throw new Error(`${browserName}: missing rendered ink or external requests: ${JSON.stringify({ ink, external })}`);
     }
+    await assertPolicyClean(page);
     process.stdout.write(`PASS: ${browserName} multilingual v8 text/style/layout roundtrip, 1600×1200 PNG ink and local requests only: ${JSON.stringify(ink)}\n`);
   } finally {
     await context.close();
@@ -229,6 +268,7 @@ async function main() {
       // each template so localStorage and page state cannot leak between cases.
       const browser = await type.launch({ headless: true });
       try {
+        await verifyPolicy(name,browser);
         await verifyExport(name, browser, "shop-banner-landscape", 2400, 1000);
         await verifyExport(name, browser, "exam-paper-a4", 1588, 2246);
         await verifyMultilingual(name, browser);
