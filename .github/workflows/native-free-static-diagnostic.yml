@@ -1,0 +1,46 @@
+name: Native-free static diagnostic
+on:
+  push:
+    branches: [diagnostics/native-free-static-20261208]
+permissions:
+  contents: read
+jobs:
+  static-ts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Install exact package manager
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund pnpm@10.11.0
+          echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Frozen install without lifecycle scripts
+        run: |
+          test "$(pnpm --version)" = 10.11.0
+          test ! -e generated/design-wasm
+          pnpm install --frozen-lockfile --ignore-scripts
+          test ! -e generated/design-wasm
+      - name: Actual TypeScript checks
+        run: |
+          pnpm exec nuxt typecheck
+          pnpm exec vitest run
+      - name: Install browser for real static editor regression
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Static generation and full adapted editor regression
+        run: |
+          export CHROME_BIN="$(node --input-type=module -e "import { chromium } from 'playwright'; console.log(chromium.executablePath())")"
+          test -x "$CHROME_BIN"
+          node scripts/editor-browser-smoke.mjs
+          test -f .output/public/index.html
+          test ! -e generated/design-wasm
+          if find .output/public -type f -name '*design_wasm*' -print -quit | grep -q .; then exit 1; fi
+          echo 'NATIVE_FREE_STATIC_DIAGNOSTIC passed; no generated design WASM or native compilation invoked; no release authority.'

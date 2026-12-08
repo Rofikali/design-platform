@@ -1106,3 +1106,6 @@ Build a dependable design tool that solves a real problem for teachers, tutors a
 **The next task is M1 reliability/security evidence and remediation. The next product feature after that is schema-v5 Semantic Tables, unless the evidence from M1 reveals a more urgent blocker.**
 
 > Dependency maintenance policy (2026-12-08, proposed): GitHub Dependabot npm updates limited to `web/package.json` and `web/pnpm-lock.yaml` may pass the feature identity gate without consuming a product feature slot. All security, compatibility, CI and merge requirements remain mandatory. See issue #118; no release authorization.
+
+
+**Branch-only native-free static diagnostic (2026-12-08):** see [docs/engineering/native-free-static-diagnostic-2026-12-08.md](docs/engineering/native-free-static-diagnostic-2026-12-08.md). Exact-base experiment, TypeScript-only validation, frozen scripts-disabled install, full adapted real editor smoke on static output. Pending CI; no canonical changes, native build, WASM parity, paid services or release authorization. Do not merge this branch as-is; preserve existing required checks.

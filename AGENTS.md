@@ -293,3 +293,6 @@ Before a release:
 Explain in easy English, but retain correct professional terminology. Teach the reasoning: what we are doing, why, alternatives, trade-offs, risks, tests, and business impact. Keep the owner informed with concrete evidence and live links. Do not overwhelm one milestone with the entire future roadmap. Deliver the next smallest valuable increment, then verify it.
 
 > Dependency maintenance policy (2026-12-08, proposed): GitHub Dependabot npm updates limited to `web/package.json` and `web/pnpm-lock.yaml` may pass the feature identity gate without consuming a product feature slot. All security, compatibility, CI and merge requirements remain mandatory. See issue #118; no release authorization.
+
+
+**Branch-only native-free static diagnostic (2026-12-08):** see [docs/engineering/native-free-static-diagnostic-2026-12-08.md](docs/engineering/native-free-static-diagnostic-2026-12-08.md). Exact-base experiment, TypeScript-only validation, frozen scripts-disabled install, full adapted real editor smoke on static output. Pending CI; no canonical changes, native build, WASM parity, paid services or release authorization. Do not merge this branch as-is; preserve existing required checks.
