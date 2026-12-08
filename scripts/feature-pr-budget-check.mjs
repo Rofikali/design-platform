@@ -26,6 +26,8 @@ export function isGovernanceOnlyPath(path) {
 // Only dependency manifests and lockfiles, never product or workflow code.
 export function isDependencyMaintenance(pr) {
   return pr?.user?.login === "dependabot[bot]" && pr.user.type === "Bot" &&
+    pr.head?.repo?.full_name === "Rofikali/design-platform" &&
+    pr.base?.repo?.full_name === "Rofikali/design-platform" &&
     /^dependabot\/npm_and_yarn\/web\//.test(pr.head?.ref || "") &&
     /^build\(deps(?:-dev)?\):/.test(pr.title || "");
 }
@@ -66,7 +68,7 @@ export function validatePrEvent(record, event, changedFiles = []) {
 
 export function governanceChangedFiles(baseSha) {
   requireValid(typeof baseSha === "string" && SHA.test(baseSha), "Invalid PR base SHA");
-  const result = execFileSync("git", ["diff", "--name-only", "-z", baseSha, "HEAD"],
+  const result = execFileSync("git", ["diff", "--no-renames", "--name-only", "-z", baseSha, "HEAD"],
     { cwd: ROOT, encoding: "utf8" });
   return result.split("\0").filter(Boolean);
 }
