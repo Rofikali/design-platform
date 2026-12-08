@@ -2,9 +2,10 @@
   "schema_version": 1,
   "repository": "Rofikali/design-platform",
   "snapshot_date": "2026-12-08",
-  "reference_main_sha": "89c108543b84eb54ef89f13220620d1982491cbc",
-  "now_id": "DP-BUILD-187-01",
+  "reference_main_sha": "338be1e6207b2f1bedf65c2fc1e53470c0f23dd0",
+  "now_id": "DP-STATIC-190-01",
   "next_ids": [
+    "DP-STATIC-190-02",
     "DP-M3-VECTOR-01",
     "DP-M3-PRECISION-01",
     "DP-SEC-01",
@@ -341,16 +342,33 @@
       "id": "DP-BUILD-187-01",
       "feature_id": "DP-BUILD-187",
       "title": "Align supported Node runtime and reproducible build pins",
-      "status": "CI_PENDING",
+      "status": "MERGED",
       "issue": 187,
-      "summary": "Node 22.23.5 diagnostic passed frozen engine-strict install, audit, 287 frontend tests, WASM/editor and static generation. Pin CI and Docker, add drift test; protected checks pending.",
-      "pr": 189
+      "summary": "PR #189 exact-head CI, cross-browser, audit and devcontainer passed; merged at 95b4b1db. Latest main 338be1e6 CI/audit/devcontainer pass. Node 22.23.5 pins integrated; issue #187 closure still separate.",
+      "pr": 189,
+      "sha": "95b4b1dbf54168c4e94b6d30a264c1ab76e6f19a"
+    },
+    {
+      "id": "DP-STATIC-190-01",
+      "feature_id": "DP-STATIC-190",
+      "title": "Reconcile and promote reviewed dependency candidate",
+      "status": "READY",
+      "issue": 190,
+      "summary": "Run 48016480882 passed 290 app tests and three-browser CSP/privacy/export; zero advisories on temporary candidate. Recover exact lock bytes, verify scoped major overrides and open bounded PR; canonical audit still 7."
+    },
+    {
+      "id": "DP-STATIC-190-02",
+      "feature_id": "DP-STATIC-190",
+      "title": "Separate explicit static production profile",
+      "status": "PLANNED",
+      "issue": 190,
+      "summary": "Preserve historical WASM adapter and existing CI; introduce explicit TypeScript-only static profile, scoped build contract and acceptance tests. No wholesale diagnostic merge or release."
     }
   ],
   "feature_delivery": {
     "policy_start": "2026-11-21",
     "max_prs_per_feature": 5,
-    "active_feature_id": "DP-BUILD-187",
+    "active_feature_id": "DP-STATIC-190",
     "features": [
       {
         "id": "DP-M2-TABLE",
@@ -510,11 +528,19 @@
       {
         "id": "DP-BUILD-187",
         "title": "Supported Node LTS runtime alignment",
-        "state": "ACTIVE",
+        "state": "CLOSED",
         "prs": [
           189
         ],
-        "notes": "Exact Node 22.23.5 Jod and official Docker image verified by successful diagnostic 47990910296. #189 aligns canonical .node-version, CI and Docker pins with drift guard and docs. Full protected PR and main CI pending."
+        "notes": "PR #189 merged at 95b4b1db; exact-head four workflows and latest integrated main three workflows passed. Runtime pins integrated; no release approval.",
+        "outcome": "DONE"
+      },
+      {
+        "id": "DP-STATIC-190",
+        "title": "Native-free static product integration",
+        "state": "ACTIVE",
+        "prs": [],
+        "notes": "Reconciled diagnostic b2c95c4b passed full static/privacy/CSP suite on current Node/Vue. Start with isolated locked dependency PR; retain existing native source and protected CI, no new C/Rust development or deployment."
       }
     ]
   }
