@@ -57,10 +57,15 @@ export async function collectHeaders(rootPath){
     const page=await ctx.newPage();
     await page.goto(inspection,{waitUntil:'domcontentloaded',timeout:15000});
     const parsed=await page.evaluate(()=>({
+     prefetchCount:(function count(root){
+      return Array.from(root.querySelectorAll('link')).filter(l=>l.relList.contains('prefetch')).length+
+       Array.from(root.querySelectorAll('template')).reduce((n,t)=>n+count(t.content),0);
+     })(document),
      baseCount:document.querySelectorAll('base').length,
      eventAttributes:Array.from(document.querySelectorAll('*')).reduce((n,e)=>n+Array.from(e.attributes).filter(a=>/^on/i.test(a.name)).length,0),
      scripts:Array.from(document.querySelectorAll('script')).map(s=>({type:s.getAttribute('type')??'',src:s.getAttribute('src'),text:s.textContent??''}))
     }));
+    assert.equal(parsed.prefetchCount,0,'unexpected speculative prefetch hint in generated HTML');
     scripts.push(...inspectScripts(parsed,origin));
    }finally{await ctx.close();}
   }

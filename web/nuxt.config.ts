@@ -5,6 +5,18 @@ export default defineNuxtConfig({
   srcDir: ".",
   dir: { app: "app" },
   devtools: { enabled: false },
+  // Native-free diagnostic: speculative dynamic chunk fetching is optional.
+  // Keep modulepreload and actual import edges intact under strict CSP.
+  hooks: {
+    "build:manifest": (manifest) => {
+      let disabled = 0;
+      for (const entry of Object.values(manifest)) {
+        if (entry.prefetch !== false) disabled++;
+        entry.prefetch = false;
+      }
+      console.info("DP_STATIC_PREFETCH_POLICY disabled manifest entries:", disabled);
+    },
+  },
   typescript: {
     strict: true,
     typeCheck: true,

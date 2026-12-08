@@ -89,13 +89,14 @@ async function watchPolicy(context){
 }
 async function assertPolicyClean(page,browserName,stage){
  const evidence=await page.evaluate(()=>({violations:window.__dpPolicyViolations??null,overflow:window.__dpPolicyOverflow??true,
+  prefetchCount:document.querySelectorAll('link[rel~="prefetch"]').length,
   links:Array.from(document.querySelectorAll('link')).slice(0,64).map(l=>({
    rel:/^[a-z -]{1,64}$/i.test(l.rel)?l.rel:'other',
    as:/^[a-z-]{1,32}$/i.test(l.as)?l.as:'other',
    path:(()=>{try{const u=new URL(l.href,location.href);return u.origin===location.origin&&/^[A-Za-z0-9_./-]{1,240}$/.test(u.pathname)?u.pathname:'nonlocal-or-other';}catch{return 'invalid';}})()
   }))
  }));
- if(!Array.isArray(evidence.violations)||evidence.overflow||evidence.violations.length){
+ if(!Array.isArray(evidence.violations)||evidence.overflow||evidence.violations.length||evidence.prefetchCount!==0){
   process.stderr.write('CSP_POSITIVE_FAILURE '+JSON.stringify({browser:browserName,stage,...evidence})+'\n');
   throw Error('Unexpected CSP violation or missing observer');
  }
