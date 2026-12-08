@@ -1,4 +1,4 @@
-name: DP-SEC-185 serde_json lockfile remediation
+name: Design Platform static assets feasibility
 on:
   push:
     branches: ['diagnostics/dp-sec-185-tar-20261208']
@@ -8,43 +8,76 @@ concurrency:
   group: dp-sec-185-experiment
   cancel-in-progress: true
 jobs:
-  resolve:
+  static-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: '1f9a54daa4630eed83ab878aa691abfb702e2e98'
+          ref: '524548cb8e669a16ab90d7b9f73287b18b05ee28'
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
         with:
-          components: clippy,rustfmt
-          targets: wasm32-unknown-unknown
-      - name: Resolve minimal patched serde_json lockfile
+          node-version: '22.14.0'
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.11.0
+          run_install: false
+      - uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: 'v0.15.0'
+      - name: Generate browser-local static candidate
         run: |
           git rev-parse HEAD
-          cargo update -p serde_json --precise 1.0.157
-          git diff --no-ext-diff -- Cargo.lock
-          sha256sum Cargo.lock
-          cargo metadata --locked --format-version 1 > /tmp/dp-metadata.json
-          python3 - <<'PY'
-          import json
-          p=next(p for p in json.load(open('/tmp/dp-metadata.json'))['packages'] if p['name']=='serde_json')
-          assert p['version']=='1.0.157'
-          print('Resolved serde_json:', p['version'], 'rust-version:', p.get('rust_version'))
-          if p.get('rust_version'):
-              assert tuple(map(int,p['rust_version'].split('.')[:2])) <= (1,80), 'serde_json exceeds workspace declared MSRV'
-          PY
-      - name: Preserve generated lockfile
-        uses: actions/upload-artifact@v7
-        with:
-          name: dp-sec-185-serde-json-lock
-          path: Cargo.lock
-          retention-days: 3
-          if-no-files-found: error
-      - name: Check workspace tests and lint
+          pnpm install --frozen-lockfile
+          pnpm run build:wasm
+          pnpm exec nuxt generate
+      - name: Verify static artifact boundaries
         run: |
-          cargo fmt --all -- --check
-          cargo test --workspace --locked
-          cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo check -p design-wasm --target wasm32-unknown-unknown --locked
+          test -s .output/public/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          files=[p for p in Path('.output/public').rglob('*') if p.is_file()]
+          assert 0 < len(files) <= 20000, len(files)
+          assert all(not p.is_symlink() and p.stat().st_size <= 25*1024*1024 for p in files)
+          wasm=[p for p in files if p.suffix=='.wasm']
+          assert wasm and all(p.read_bytes()[:4]==b'\x00asm' for p in wasm), wasm
+          print('Static file count:',len(files),'bytes:',sum(p.stat().st_size for p in files),'maximum file bytes:',max(p.stat().st_size for p in files),'WASM files:',len(wasm))
+          PY
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Test editor from static files only
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory .output/public >/tmp/dp-static.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi; sleep 1; done
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFile } from 'node:fs/promises';
+          import { chromium } from 'playwright';
+          const browser=await chromium.launch({headless:true});
+          try {
+            const context=await browser.newContext({acceptDownloads:true});
+            const page=await context.newPage();
+            const external=[],errors=[];
+            page.on('request',r=>{const u=new URL(r.url());if(['http:','https:'].includes(u.protocol)&&u.origin!=='http://127.0.0.1:8765')external.push(r.url());});
+            page.on('pageerror',e=>errors.push(e.message));
+            await page.goto('http://127.0.0.1:8765/');
+            await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+            await page.getByRole('heading',{name:'Make a design'}).waitFor();
+            await page.getByRole('button',{name:'Add rectangle'}).click();
+            const [json]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download JSON'}).click()]);
+            const doc=JSON.parse(await readFile(await json.path(),'utf8'));
+            assert.ok(doc.elements.some(e=>e.kind.type==='rect'));
+            const [png]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download PNG'}).click()]);
+            const bytes=await readFile(await png.path());
+            assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+            assert.deepEqual(external,[]);
+            assert.deepEqual(errors,[]);
+            console.log('PASS static-only editor mount, rectangle, JSON and PNG export, no external HTTP requests');
+          } finally {await browser.close();}
+          NODE
