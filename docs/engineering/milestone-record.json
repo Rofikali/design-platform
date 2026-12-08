@@ -3,9 +3,8 @@
   "repository": "Rofikali/design-platform",
   "snapshot_date": "2026-12-08",
   "reference_main_sha": "89c108543b84eb54ef89f13220620d1982491cbc",
-  "now_id": "DP-SEC-185-02",
+  "now_id": "DP-BUILD-187-01",
   "next_ids": [
-    "DP-BUILD-187-01",
     "DP-M3-VECTOR-01",
     "DP-M3-PRECISION-01",
     "DP-SEC-01",
@@ -325,30 +324,33 @@
       "status": "MERGED",
       "pr": 182,
       "issue": 185,
-      "summary": "PR #182 merged after all seven exact-head jobs passed; patched JS/Cargo dependency files and deterministic keyboard history test verified on main. Integrated main checks still pending; no release clearance.",
+      "summary": "PR #182 merged after 7/7 exact-head jobs passed; exact dependency blobs and 6/6 applicable integrated main jobs verified. Issue #185 closed; remaining risks tracked separately.",
       "sha": "89c108543b84eb54ef89f13220620d1982491cbc"
     },
     {
       "id": "DP-SEC-185-02",
       "feature_id": "DP-SEC-185",
       "title": "Verify integrated main after security remediation",
-      "status": "CI_PENDING",
+      "status": "MERGED",
       "issue": 185,
-      "summary": "Main 89c10854 contains verified dependency blobs. Main CI, audit and devcontainer triggered; cross-browser workflow is PR-only. Close P0 only after applicable main checks pass and record exact evidence."
+      "summary": "Verified main CI 47990795640, audit 47990795620 and devcontainer 47990795534 all successful; cross-browser passed on exact PR head, no push-triggered main run. Scoped #185 closed.",
+      "pr": 182,
+      "sha": "89c108543b84eb54ef89f13220620d1982491cbc"
     },
     {
       "id": "DP-BUILD-187-01",
       "feature_id": "DP-BUILD-187",
       "title": "Align supported Node runtime and reproducible build pins",
-      "status": "PLANNED",
+      "status": "CI_PENDING",
       "issue": 187,
-      "summary": "Resolve exact supported maintained Node 22 patch and Docker image, validate frozen engines and frontend. Align CI, containers and docs without broad dependency changes; verify exact-head and main."
+      "summary": "Node 22.23.5 diagnostic passed frozen engine-strict install, audit, 287 frontend tests, WASM/editor and static generation. Pin CI and Docker, add drift test; protected checks pending.",
+      "pr": 189
     }
   ],
   "feature_delivery": {
     "policy_start": "2026-11-21",
     "max_prs_per_feature": 5,
-    "active_feature_id": "DP-SEC-185",
+    "active_feature_id": "DP-BUILD-187",
     "features": [
       {
         "id": "DP-M2-TABLE",
@@ -498,18 +500,21 @@
       {
         "id": "DP-SEC-185",
         "title": "Strict production dependency audit remediation",
-        "state": "ACTIVE",
+        "state": "CLOSED",
         "prs": [
           182
         ],
-        "notes": "PR #182 merged at 89c108543b84eb54ef89f13220620d1982491cbc after 7/7 exact-head jobs passed. Keep security lane ACTIVE until integrated main checks pass. Residual #186, #118 and runtime #187 tracked separately."
+        "notes": "Scoped #185 resolved: #182 merged at 89c108543b84eb54ef89f13220620d1982491cbc, 7/7 exact-head jobs and 6/6 applicable main jobs passed. Issue closed. #186, #118 and #187 remain separate; no release approval.",
+        "outcome": "DONE"
       },
       {
         "id": "DP-BUILD-187",
         "title": "Supported Node LTS runtime alignment",
-        "state": "PLANNED",
-        "prs": [],
-        "notes": "Issue #187: Nuxt 4.7.1 warns on Node 22.14.0; diagnostic 47990910296 tests official Node 22 LTS candidate, image availability, engine-strict install and existing frontend/WASM. Activate only after security main gate."
+        "state": "ACTIVE",
+        "prs": [
+          189
+        ],
+        "notes": "Exact Node 22.23.5 Jod and official Docker image verified by successful diagnostic 47990910296. #189 aligns canonical .node-version, CI and Docker pins with drift guard and docs. Full protected PR and main CI pending."
       }
     ]
   }

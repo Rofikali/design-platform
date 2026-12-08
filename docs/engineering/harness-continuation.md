@@ -23,3 +23,7 @@ No required workflow YAML or application source change; exact tested Nuxt depend
 ## Owner authority and post-merge sequencing
 
 See [owner decision and multidisciplinary delivery](owner-authorization-and-delivery.md). #182 merged after all seven exact-head checks; do not advance product work until applicable main evidence passes. Preserve existing governance, no new C/Rust application code, no automatic release or paid resources.
+
+## Main verification and runtime lane
+
+#185 scoped closure verified, six applicable main jobs successful. #189 registered under DP-BUILD-187, pins verified Node 22.23.5 with drift guard and Docker image digest. Do not start vector implementation until runtime protected and integrated checks are reconciled. No new Rust/C development or release.

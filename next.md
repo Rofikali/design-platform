@@ -1,6 +1,6 @@
 # Design Platform — LIVE Work Board and Master Roadmap
 
-**2026-12-08 — owner authorization and integrated verification:** [Decision and multidisciplinary delivery contract](docs/engineering/owner-authorization-and-delivery.md). PR #182 merged after 7/7 exact-head jobs passed; main verification remains pending. Continue #187 runtime alignment only after P0 gate. No release, spending, visibility change or new native application development authorized by this general repository permission.
+**2026-12-08 — owner authorization and runtime alignment:** [Decision and multidisciplinary delivery contract](docs/engineering/owner-authorization-and-delivery.md). PR #182 merged; 7/7 exact-head and 6/6 applicable main jobs passed, issue #185 closed. #189 aligns verified Node 22.23.5 pins and retains protected CI. No release, spending, visibility change or new native application development authorized by general repository permission.
 
 **2026-12-08 — active security lane:** P0 [issue #185](https://github.com/Rofikali/design-platform/issues/185) preempts vector implementation. Existing [PR #182](https://github.com/Rofikali/design-platform/pull/182) is explicitly re-scoped to `DP-SEC-185` (not governance-exempt), retaining prior governance work and the actual PR number. [Diagnostic run 47987410302](https://github.com/Rofikali/design-platform/actions/runs/47987410302) passed strict audit, frozen install, 287 unit tests and three-browser exports; protected PR and integrated main gates remain mandatory. The generated NOW block supersedes all older checkpoints.
 
@@ -35,11 +35,11 @@
 
 **Reference main:** 89c108543b84eb54ef89f13220620d1982491cbc (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-SEC-185-02 — Verify integrated main after security remediation** [CI_PENDING]. [Issue #185](https://github.com/Rofikali/design-platform/issues/185)
+**NOW:** **DP-BUILD-187-01 — Align supported Node runtime and reproducible build pins** [CI_PENDING]. [PR #189](https://github.com/Rofikali/design-platform/pull/189) [Issue #187](https://github.com/Rofikali/design-platform/issues/187)
 
-**NEXT:** DP-BUILD-187-01 [PLANNED] [Issue #187](https://github.com/Rofikali/design-platform/issues/187); DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
+**NEXT:** DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature budget:** DP-SEC-185 — 1/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
+**Feature budget:** DP-BUILD-187 — 1/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -84,9 +84,9 @@
 | DP-M4-PDF-01 — Direct downloadable PDF output | PLANNED | — | Add direct browser-local PDF as an optional path alongside existing print-dialog PDF, with license/font/page-size/fidelity tests; no automatic server infrastructure. |
 | DP-M5-RELEASE-01 — Security accessibility and print release acceptance | BLOCKED | — | Release remains blocked pending actual picomatch advisory exposure review #118, manual assistive technology #82, physical print #85, Docker Compose and owner release signoff. |
 | DP-M5-BIZ-01 — User research product support and finance validation | PLANNED | — | Interview teachers and shops, measure first useful export, failures and repeat use; evaluate support costs, licensing and privacy before optional paid/cloud offering. |
-| DP-SEC-185-01 — Remediate strict JavaScript and Rust dependency audit failures | MERGED | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | PR #182 merged after all seven exact-head jobs passed; patched JS/Cargo dependency files and deterministic keyboard history test verified on main. Integrated main checks still pending; no release clearance. |
-| DP-SEC-185-02 — Verify integrated main after security remediation | CI_PENDING | [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | Main 89c10854 contains verified dependency blobs. Main CI, audit and devcontainer triggered; cross-browser workflow is PR-only. Close P0 only after applicable main checks pass and record exact evidence. |
-| DP-BUILD-187-01 — Align supported Node runtime and reproducible build pins | PLANNED | [Issue #187](https://github.com/Rofikali/design-platform/issues/187) | Resolve exact supported maintained Node 22 patch and Docker image, validate frozen engines and frontend. Align CI, containers and docs without broad dependency changes; verify exact-head and main. |
+| DP-SEC-185-01 — Remediate strict JavaScript and Rust dependency audit failures | MERGED | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | PR #182 merged after 7/7 exact-head jobs passed; exact dependency blobs and 6/6 applicable integrated main jobs verified. Issue #185 closed; remaining risks tracked separately. |
+| DP-SEC-185-02 — Verify integrated main after security remediation | MERGED | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | Verified main CI 47990795640, audit 47990795620 and devcontainer 47990795534 all successful; cross-browser passed on exact PR head, no push-triggered main run. Scoped #185 closed. |
+| DP-BUILD-187-01 — Align supported Node runtime and reproducible build pins | CI_PENDING | [PR #189](https://github.com/Rofikali/design-platform/pull/189) [Issue #187](https://github.com/Rofikali/design-platform/issues/187) | Node 22.23.5 diagnostic passed frozen engine-strict install, audit, 287 frontend tests, WASM/editor and static generation. Pin CI and Docker, add drift test; protected checks pending. |
 
 <!-- milestone-sync:end -->
 

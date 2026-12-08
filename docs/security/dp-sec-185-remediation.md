@@ -1,6 +1,6 @@
 # DP-SEC-185 — strict dependency audit remediation
 
-Status: OPEN / diagnostic compatibility passed; protected PR integration pending, 2026-12-08. No security clearance, product change or deployment.
+Status: CLOSED for scoped P0 issue #185, 2026-12-08. Exact-head and applicable integrated main checks passed; residual risks and release gates remain.
 
 ## Evidence and dependency paths
 
@@ -43,3 +43,7 @@ Head `524548cb8e669a16ab90d7b9f73287b18b05ee28` passed both unwaived dependency 
 ## Merged security remediation — main verification pending
 
 PR #182 merged at `89c108543b84eb54ef89f13220620d1982491cbc` after all four workflows/seven jobs passed on exact head ee69f20c97cd76b592c670f240fd4039b282af6c. Main lock blobs match the tested JS and Cargo candidates. Main CI [47990795640](https://github.com/Rofikali/design-platform/actions/runs/47990795640), audit [47990795620](https://github.com/Rofikali/design-platform/actions/runs/47990795620) and devcontainer [47990795534](https://github.com/Rofikali/design-platform/actions/runs/47990795534) triggered; at inspection main JS audit, docs and Rust core passed, other checks pending. Keep #185 open until integrated verification passes. #186, #118, #187 and manual acceptance gates remain open. No release authorization.
+
+## Integrated verification completed
+
+All six applicable main jobs passed on 89c108543b84eb54ef89f13220620d1982491cbc (CI 47990795640, audit 47990795620, devcontainer 47990795534). Closed #185; #184 already closed without merge, its update is present in verified main. #188 diagnostic PR closed without merge, branch retained. Residual #186 and #118 remain open; no release clearance. #189 handles supported Node runtime separately.
