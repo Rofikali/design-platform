@@ -29,3 +29,7 @@ Prefer keeping the active checkout in the Linux filesystem used by Docker Deskto
 
 ## Resource-aware engineering
 Before choosing export concurrency or limits, measure peak resident memory, CPU time, temporary disk use, and output size using representative exam-paper and banner documents. Do not infer production capacity from a successful build alone.
+
+## Node runtime pin alignment (2026-12-08)
+
+PR #189 uses `.node-version` 22.23.5 for CI and pins the official `node:22.23.5-bookworm-slim` image index `sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb` in both Dockerfiles. [Runtime diagnostic](https://github.com/Rofikali/design-platform/actions/runs/47990910296) passed engine-strict frozen install, strict JS audit, 287 tests, WASM/editor and static generation; exact new Docker builds and protected CI still required. Preserve pnpm 10.11.0 and existing Rust/WASM dependencies. Update canonical pin, matching Docker bases/digest and docs together; drift test runs in existing milestone job.
