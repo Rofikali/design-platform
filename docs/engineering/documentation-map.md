@@ -1,5 +1,7 @@
 # Engineering Documentation Map
 
+- [Owner authorization and multidisciplinary delivery](owner-authorization-and-delivery.md) — current authority, scope, security and business decision record.
+
 **2026-12-08 — active security lane:** P0 [issue #185](https://github.com/Rofikali/design-platform/issues/185) preempts vector implementation. Existing [PR #182](https://github.com/Rofikali/design-platform/pull/182) is explicitly re-scoped to `DP-SEC-185` (not governance-exempt), retaining prior governance work and the actual PR number. [Diagnostic run 47987410302](https://github.com/Rofikali/design-platform/actions/runs/47987410302) passed strict audit, frozen install, 287 unit tests and three-browser exports; protected PR and integrated main gates remain mandatory. The generated NOW block supersedes all older checkpoints.
 
 - [DP-SEC-185 remediation runbook](../security/dp-sec-185-remediation.md) — observed strict-audit blocker, experimental resolution and acceptance gates.

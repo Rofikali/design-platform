@@ -1,6 +1,6 @@
 # DP-SEC-185 — strict dependency audit remediation
 
-Status: OPEN / diagnostic compatibility passed; protected PR integration pending, 2026-12-08. No security clearance, product change or deployment.
+Status: CLOSED for scoped P0 issue #185, 2026-12-08. Exact-head and applicable integrated main checks passed; residual risks and release gates remain.
 
 ## Evidence and dependency paths
 
@@ -39,3 +39,11 @@ Prior protected head `1f9a54daa4630eed83ab878aa691abfb702e2e98` passed CI (inclu
 ## Protected browser history regression (2026-12-08)
 
 Head `524548cb8e669a16ab90d7b9f73287b18b05ee28` passed both unwaived dependency audits, Rust core, generated milestone sync, devcontainer and cross-browser exports. [Frontend job](https://github.com/Rofikali/design-platform/actions/runs/47989052838/job/147216539076) passed 287 unit tests and WASM smoke, then failed at `keyboard undo restores prior text`. Source inspection: the browser test expects a single undo to revert text after separate style, movement and width edits; existing history records coalesced 300ms snapshots, so that assertion is timing-dependent. This PR separates keyboard text and width undo/redo checks, waits for exact persisted snapshot boundaries, preserves actual Tab/Space interaction, verifies style/geometry and both added elements, and leaves product history unchanged. This is a test correction hypothesis pending full CI, not a waived regression. Nuxt also warned Node 22.14.0 is outside supported versions; track toolchain alignment separately. Static feasibility diagnostic [47989659362](https://github.com/Rofikali/design-platform/actions/runs/47989659362) is separate from required CI and never deploys.
+
+## Merged security remediation — main verification pending
+
+PR #182 merged at `89c108543b84eb54ef89f13220620d1982491cbc` after all four workflows/seven jobs passed on exact head ee69f20c97cd76b592c670f240fd4039b282af6c. Main lock blobs match the tested JS and Cargo candidates. Main CI [47990795640](https://github.com/Rofikali/design-platform/actions/runs/47990795640), audit [47990795620](https://github.com/Rofikali/design-platform/actions/runs/47990795620) and devcontainer [47990795534](https://github.com/Rofikali/design-platform/actions/runs/47990795534) triggered; at inspection main JS audit, docs and Rust core passed, other checks pending. Keep #185 open until integrated verification passes. #186, #118, #187 and manual acceptance gates remain open. No release authorization.
+
+## Integrated verification completed
+
+All six applicable main jobs passed on 89c108543b84eb54ef89f13220620d1982491cbc (CI 47990795640, audit 47990795620, devcontainer 47990795534). Closed #185; #184 already closed without merge, its update is present in verified main. #188 diagnostic PR closed without merge, branch retained. Residual #186 and #118 remain open; no release clearance. #189 handles supported Node runtime separately.
