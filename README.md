@@ -53,13 +53,13 @@ A feature is one stable user outcome with up to **five opened PR attempts**, cou
 <!-- GENERATED from docs/engineering/milestone-record.json by scripts/sync-milestone-docs.mjs. DO NOT EDIT. -->
 ### Milestone snapshot (generated: 2026-12-08)
 
-**Reference main:** b0fcdf08c9314f8d77e446c6bda93db12eeb8f07 (dated snapshot; re-check live GitHub before acting).
+**Reference main:** de70388e7d01d293d60e6ae630cc5b67bd382d82 (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-STATIC-190-02 — Separate explicit static production profile** [READY]. [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
+**NOW:** **DP-STATIC-190-02 — Separate explicit static production profile** [CI_PENDING]. [PR #199](https://github.com/Rofikali/design-platform/pull/199) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
 
 **NEXT:** DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature delivery:** DP-STATIC-190 — 5 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
+**Feature delivery:** DP-STATIC-190 — 6 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
