@@ -1,4 +1,4 @@
-name: DP-SEC-185 exact candidate archive and residual audit
+name: DP-SEC-185 serde_json lockfile remediation
 on:
   push:
     branches: ['diagnostics/dp-sec-185-tar-20261208']
@@ -8,81 +8,43 @@ concurrency:
   group: dp-sec-185-experiment
   cancel-in-progress: true
 jobs:
-  archive-and-audit:
+  resolve:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: web
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           ref: '1f9a54daa4630eed83ab878aa691abfb702e2e98'
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: '22.14.0'
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 10.11.0
-          run_install: false
-      - name: Frozen install of exact protected PR candidate
+          components: clippy,rustfmt
+          targets: wasm32-unknown-unknown
+      - name: Resolve minimal patched serde_json lockfile
         run: |
           git rev-parse HEAD
-          sha256sum package.json pnpm-lock.yaml
-          pnpm install --frozen-lockfile
-      - name: Synthetic archive roundtrip using parent-resolved tar
-        run: |
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import {createRequire} from 'node:module';
-          import {mkdtemp, mkdir, writeFile, readFile, readdir, rm} from 'node:fs/promises';
-          import {resolve, join} from 'node:path';
-          import {tmpdir} from 'node:os';
-          const store=resolve('node_modules/.pnpm');
-          const parents=(await readdir(store)).filter(n=>n.startsWith('@mapbox+node-pre-gyp@'));
-          assert.ok(parents.length>0,'parent package must be installed');
-          for (const p of parents) {
-            const req=createRequire(join(store,p,'node_modules/@mapbox/node-pre-gyp/package.json'));
-            const tar=req('tar');
-            const root=await mkdtemp(join(tmpdir(),'dp-sec-185-'));
-            try {
-              const input=join(root,'input'), output=join(root,'output'), archive=join(root,'sample.tgz');
-              await mkdir(join(input,'nested'),{recursive:true});
-              await mkdir(output);
-              const bytes=Buffer.from('design-platform archive compatibility fixture\n');
-              await writeFile(join(input,'nested','sample.txt'),bytes);
-              await tar.create({cwd:input,file:archive,gzip:true},['nested/sample.txt']);
-              const entries=[];
-              await tar.list({file:archive,onentry:entry=>entries.push(entry.path)});
-              assert.deepEqual(entries,['nested/sample.txt']);
-              await tar.extract({cwd:output,file:archive,strict:true});
-              assert.deepEqual(await readFile(join(output,'nested','sample.txt')),bytes);
-              console.log('PASS parent-resolved tar create/list/extract',p,req.resolve('tar'));
-            } finally { await rm(root,{recursive:true,force:true}); }
-          }
-          NODE
-      - name: Preserve required strict audit
-        run: pnpm audit --prod --audit-level high
-      - name: Enumerate residual advisory metadata
-        run: |
-          status=0
-          pnpm audit --prod --audit-level low --json > residual-audit.json || status=$?
-          if [ "$status" -gt 1 ]; then exit "$status"; fi
-          node --input-type=module <<'NODE'
-          import {readFileSync} from 'node:fs';
-          const report=JSON.parse(readFileSync('residual-audit.json','utf8'));
-          if(!report.metadata?.vulnerabilities || !report.advisories || typeof report.advisories!=='object') throw Error('Unexpected audit JSON structure');
-          const v=report.metadata.vulnerabilities;
-          console.log('Counts:',JSON.stringify(v));
-          for (const a of Object.values(report.advisories)) console.log(JSON.stringify({package:a.module_name,severity:a.severity,id:a.github_advisory_id||a.id,patched:a.patched_versions,url:a.url}));
-          if(v.high || v.critical) throw Error('High/critical findings remain');
-          NODE
-      - name: Save residual audit JSON for review
-        if: always()
+          cargo update -p serde_json --precise 1.0.157
+          git diff --no-ext-diff -- Cargo.lock
+          sha256sum Cargo.lock
+          cargo metadata --locked --format-version 1 > /tmp/dp-metadata.json
+          python3 - <<'PY'
+          import json
+          p=next(p for p in json.load(open('/tmp/dp-metadata.json'))['packages'] if p['name']=='serde_json')
+          assert p['version']=='1.0.157'
+          print('Resolved serde_json:', p['version'], 'rust-version:', p.get('rust_version'))
+          if p.get('rust_version'):
+              assert tuple(map(int,p['rust_version'].split('.')[:2])) <= (1,80), 'serde_json exceeds workspace declared MSRV'
+          PY
+      - name: Preserve generated lockfile
         uses: actions/upload-artifact@v7
         with:
-          name: dp-sec-185-residual-audit
-          path: web/residual-audit.json
+          name: dp-sec-185-serde-json-lock
+          path: Cargo.lock
           retention-days: 3
-          if-no-files-found: warn
+          if-no-files-found: error
+      - name: Check workspace tests and lint
+        run: |
+          cargo fmt --all -- --check
+          cargo test --workspace --locked
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo check -p design-wasm --target wasm32-unknown-unknown --locked
