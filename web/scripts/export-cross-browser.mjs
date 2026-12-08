@@ -62,12 +62,43 @@ function stop(child) {
 async function watchPolicy(context){
  await context.addInitScript(()=>{
   window.__dpPolicyViolations=[];
-  document.addEventListener('securitypolicyviolation',e=>window.__dpPolicyViolations.push(e.effectiveDirective));
+  window.__dpPolicyOverflow=false;
+  function resourceClass(value){
+   if(['inline','eval','wasm-eval','trusted-types-policy','trusted-types-sink',''].includes(value))return value||'empty';
+   try{
+    const u=new URL(value,location.href);
+    if(u.protocol==='data:'||u.protocol==='blob:')return u.protocol;
+    if(u.origin!==location.origin)return 'external:'+u.protocol;
+    // No query, fragment, credentials, input or source snippets are recorded.
+    return /^[A-Za-z0-9_./-]{1,240}$/.test(u.pathname)?'same-origin:'+u.pathname:'same-origin:other-path';
+   }catch{return 'unknown';}
+  }
+  document.addEventListener('securitypolicyviolation',e=>{
+   if(window.__dpPolicyViolations.length>=64){window.__dpPolicyOverflow=true;return;}
+   const directive=v=>typeof v==='string'&&/^[a-z-]{1,64}$/.test(v)?v:'unknown';
+   window.__dpPolicyViolations.push({
+    effective:directive(e.effectiveDirective),violated:directive(e.violatedDirective),
+    blocked:resourceClass(e.blockedURI),source:resourceClass(e.sourceFile),
+    line:Number.isSafeInteger(e.lineNumber)?e.lineNumber:0,
+    column:Number.isSafeInteger(e.columnNumber)?e.columnNumber:0,
+    disposition:e.disposition==='enforce'?'enforce':'other',
+    status:Number.isSafeInteger(e.statusCode)?e.statusCode:0
+   });
+  });
  });
 }
-async function assertPolicyClean(page){
- const violations=await page.evaluate(()=>window.__dpPolicyViolations??['missing-observer']);
- if(violations.length)throw Error('Unexpected CSP directives: '+JSON.stringify(violations));
+async function assertPolicyClean(page,browserName,stage){
+ const evidence=await page.evaluate(()=>({violations:window.__dpPolicyViolations??null,overflow:window.__dpPolicyOverflow??true,
+  links:Array.from(document.querySelectorAll('link')).slice(0,64).map(l=>({
+   rel:/^[a-z -]{1,64}$/i.test(l.rel)?l.rel:'other',
+   as:/^[a-z-]{1,32}$/i.test(l.as)?l.as:'other',
+   path:(()=>{try{const u=new URL(l.href,location.href);return u.origin===location.origin&&/^[A-Za-z0-9_./-]{1,240}$/.test(u.pathname)?u.pathname:'nonlocal-or-other';}catch{return 'invalid';}})()
+  }))
+ }));
+ if(!Array.isArray(evidence.violations)||evidence.overflow||evidence.violations.length){
+  process.stderr.write('CSP_POSITIVE_FAILURE '+JSON.stringify({browser:browserName,stage,...evidence})+'\n');
+  throw Error('Unexpected CSP violation or missing observer');
+ }
 }
 async function verifyPolicy(browserName,browser){
  const context=await browser.newContext({serviceWorkers:'block'});
@@ -80,7 +111,7 @@ async function verifyPolicy(browserName,browser){
   const headers=await response.allHeaders();
   if(!headers['content-security-policy']?.includes("script-src-attr 'none'")||headers['x-content-type-options']!=='nosniff')throw Error('Missing enforced security headers');
   await page.locator('.design-page').waitFor();
-  await assertPolicyClean(page);
+  await assertPolicyClean(page,browserName,'initial-policy-page');
   const result=await page.evaluate(async()=>{
    window.__dpUnexpectedInline=false;
    const script=document.createElement('script');
@@ -89,7 +120,7 @@ async function verifyPolicy(browserName,browser){
    let rejected=false;try{await fetch('https://example.invalid/dp-csp-negative');}catch{rejected=true;}
    return {inline:window.__dpUnexpectedInline,rejected};
   });
-  await page.waitForFunction(()=>window.__dpPolicyViolations.some(d=>d.startsWith('script-src'))&&window.__dpPolicyViolations.includes('connect-src'));
+  await page.waitForFunction(()=>window.__dpPolicyViolations.some(d=>d.effective.startsWith('script-src')&&d.blocked==='inline')&&window.__dpPolicyViolations.some(d=>d.effective==='connect-src'&&d.blocked==='external:https:'));
   if(result.inline||!result.rejected||attempted!==0)throw Error('CSP negative probe failed');
   process.stdout.write('PASS: '+browserName+' enforced CSP rejects unapproved inline script and external fetch\n');
  }finally{await context.close();}
@@ -106,6 +137,7 @@ async function verifyExport(browserName, browser, template, expectedWidth, expec
     });
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.locator(".design-page").waitFor();
+    await assertPolicyClean(page,browserName,template+'-before-reload');
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: "networkidle" });
 
@@ -148,7 +180,7 @@ async function verifyExport(browserName, browser, template, expectedWidth, expec
       throw new Error(`${browserName} ${template} export announcement missing: ${JSON.stringify(messages.slice(-10))}; ${error.message}`);
     });
     if (external.length) throw new Error(`${browserName} ${template}: external HTTP requests observed`);
-    await assertPolicyClean(page);
+    await assertPolicyClean(page,browserName,template+'-export');
     process.stdout.write(`PASS: ${browserName} ${template} PNG ${width}×${height} (${png.length} bytes)\n`);
   } finally {
     await context.close();
@@ -240,7 +272,7 @@ async function verifyMultilingual(browserName, browser) {
     if (ink.some(row => row.pixels < 50) || external.length) {
       throw new Error(`${browserName}: missing rendered ink or external requests: ${JSON.stringify({ ink, external })}`);
     }
-    await assertPolicyClean(page);
+    await assertPolicyClean(page,browserName,'multilingual-export');
     process.stdout.write(`PASS: ${browserName} multilingual v8 text/style/layout roundtrip, 1600×1200 PNG ink and local requests only: ${JSON.stringify(ink)}\n`);
   } finally {
     await context.close();
