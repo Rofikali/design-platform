@@ -29,6 +29,8 @@ jobs:
           test ! -e generated/design-wasm
           pnpm install --frozen-lockfile --ignore-scripts
           test ! -e generated/design-wasm
+      - name: Artifact guard regression tests (Node test runner)
+        run: node --test scripts/native-free-static-evidence.check.mjs
       - name: Actual TypeScript checks
         run: |
           pnpm exec nuxt typecheck
@@ -52,5 +54,4 @@ jobs:
           echo 'NATIVE_FREE_CROSS_BROWSER passed; TypeScript-only profile; no release authority.'
       - name: Verify exact static artifact and dependency evidence
         run: |
-          node --test scripts/native-free-static-evidence.test.mjs
           node scripts/native-free-static-evidence.mjs
