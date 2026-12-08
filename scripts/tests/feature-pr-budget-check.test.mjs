@@ -88,12 +88,19 @@ test("governance transition preserves exhausted feature budget across contributo
 test("Dependabot maintenance is restricted to dependency manifests", () => {
   const e = event();
   Object.assign(e.pull_request, {body: "", title: "build(deps): bump nuxt",
-    user: {login: "dependabot[bot]", type: "Bot"}, head: {ref: "dependabot/npm_and_yarn/web/nuxt-4.7.1"}});
+    user: {login: "dependabot[bot]", type: "Bot"}, head: {ref: "dependabot/npm_and_yarn/web/nuxt-4.7.1", repo: {full_name: "Rofikali/design-platform"}},
+    base: {sha: "a".repeat(40), repo: {full_name: "Rofikali/design-platform"}}});
   const r = record();
   assert.equal(validatePrEvent(r, e, ["web/package.json", "web/pnpm-lock.yaml"]), r);
   assert.throws(() => validatePrEvent(r, e, []), /limited to web dependency/);
   assert.throws(() => validatePrEvent(r, e, ["web/pages/index.vue"]), /limited to web dependency/);
   assert.throws(() => validatePrEvent(r, e, [".github/workflows/ci.yml"]), /limited to web dependency/);
+  e.pull_request.head.repo.full_name = "other/design-platform";
+  assert.throws(() => validatePrEvent(r, e, ["web/package.json"]), /exactly one/);
+  e.pull_request.head.repo.full_name = "Rofikali/design-platform";
+  e.pull_request.base.repo.full_name = "other/design-platform";
+  assert.throws(() => validatePrEvent(r, e, ["web/package.json"]), /exactly one/);
+  e.pull_request.base.repo.full_name = "Rofikali/design-platform";
   e.pull_request.user = {login: "someone", type: "User"};
   assert.throws(() => validatePrEvent(r, e, ["web/package.json"]), /exactly one/);
 });
