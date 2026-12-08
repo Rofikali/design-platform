@@ -52,3 +52,17 @@ export function saveLocalDocument(
     return { status: "unavailable" };
   }
 }
+
+/** Opt-in marker is deliberately separate from document data. Missing, unknown
+ * or unavailable preference is off; legacy document bytes are not permission. */
+export const LOCAL_AUTOSAVE_PREFERENCE = "design-platform:autosave-consent:v1";
+export function localAutosaveEnabled(getStorage: StorageProvider = browserStorage): boolean {
+  const result = loadLocalDocument(LOCAL_AUTOSAVE_PREFERENCE, getStorage);
+  return result.status === "loaded" && result.value === "enabled";
+}
+export function setLocalAutosaveEnabled(enabled: boolean, getStorage: StorageProvider = browserStorage): boolean {
+  return saveLocalDocument(LOCAL_AUTOSAVE_PREFERENCE, enabled ? "enabled" : "disabled", 16, getStorage).status === "saved";
+}
+export function removeLocalDocument(key: string, getStorage: () => Pick<Storage, "removeItem"> = () => window.localStorage): boolean {
+  try { getStorage().removeItem(key); return true; } catch { return false; }
+}

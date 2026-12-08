@@ -211,6 +211,8 @@ async function verifyMultilingual(browserName, browser) {
       new MutationObserver(() => window.__multilingualStatuses.push(region.textContent || ""))
         .observe(region, { subtree: true, childList: true, characterData: true });
     });
+    await page.locator("#enable-local-autosave").click();
+    await page.locator("#pause-local-autosave").waitFor({state:"visible"});
     await page.getByLabel("Import design JSON file").setInputFiles({
       name: "document-v8-multilingual.json", mimeType: "application/json", buffer: Buffer.from(fixture),
     });
