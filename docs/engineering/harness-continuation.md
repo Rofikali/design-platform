@@ -19,3 +19,7 @@ PR #178 closed merged at 5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e; final exact-h
 
 **2026-12-08 — active security lane:** P0 [issue #185](https://github.com/Rofikali/design-platform/issues/185) preempts vector implementation. Existing [PR #182](https://github.com/Rofikali/design-platform/pull/182) is explicitly re-scoped to `DP-SEC-185` (not governance-exempt), retaining prior governance work and the actual PR number. [Diagnostic run 47987410302](https://github.com/Rofikali/design-platform/actions/runs/47987410302) passed strict audit, frozen install, 287 unit tests and three-browser exports; protected PR and integrated main gates remain mandatory. The generated NOW block supersedes all older checkpoints.
 No required workflow YAML or application source change; exact tested Nuxt dependency manifest and lock are included. Earlier governance-only scope descriptions are historical. No vector implementation, new native code, deployment or release authorization.
+
+## Owner authority and post-merge sequencing
+
+See [owner decision and multidisciplinary delivery](owner-authorization-and-delivery.md). #182 merged after all seven exact-head checks; do not advance product work until applicable main evidence passes. Preserve existing governance, no new C/Rust application code, no automatic release or paid resources.
