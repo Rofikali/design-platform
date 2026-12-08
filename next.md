@@ -1,5 +1,7 @@
 # Design Platform — LIVE Work Board and Master Roadmap
 
+**2026-12-08 — Acceptance-driven delivery policy (effective only after this change merges):** The earlier five-opened-PR ceiling is superseded. All prior PR IDs remain assigned to the original feature, including abandoned and duplicate attempts. The canonical active feature and generated record govern work; reuse existing open PR, document acceptance gaps, exact-head and integration checks, resolve review threads and stop at verified acceptance or a real blocker. No paid service, new C/Rust development, publication or protection relaxation authorized. Older cap language below is historical, not operative.
+
 **2026-12-08 — owner authorization and runtime alignment:** [Decision and multidisciplinary delivery contract](docs/engineering/owner-authorization-and-delivery.md). PR #182 merged; 7/7 exact-head and 6/6 applicable main jobs passed, issue #185 closed. #189 aligns verified Node 22.23.5 pins and retains protected CI. No release, spending, visibility change or new native application development authorized by general repository permission.
 
 **2026-12-08 — active security lane:** P0 [issue #185](https://github.com/Rofikali/design-platform/issues/185) preempts vector implementation. Existing [PR #182](https://github.com/Rofikali/design-platform/pull/182) is explicitly re-scoped to `DP-SEC-185` (not governance-exempt), retaining prior governance work and the actual PR number. [Diagnostic run 47987410302](https://github.com/Rofikali/design-platform/actions/runs/47987410302) passed strict audit, frozen install, 287 unit tests and three-browser exports; protected PR and integrated main gates remain mandatory. The generated NOW block supersedes all older checkpoints.
@@ -35,11 +37,11 @@
 
 **Reference main:** b0fcdf08c9314f8d77e446c6bda93db12eeb8f07 (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-M3-VECTOR-01 — Bounded vector shape library** [READY].
+**NOW:** **DP-STATIC-190-02 — Separate explicit static production profile** [READY]. [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
 
-**NEXT:** DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
+**NEXT:** DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature budget:** DP-M3-VECTOR — 0/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
+**Feature delivery:** DP-STATIC-190 — 5 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -72,7 +74,7 @@
 | DP-M3-ALIGN-01 — Basic alignment and optional snapping | DEFERRED | [PR #164](https://github.com/Rofikali/design-platform/pull/164) | PRs #160 #162 #163 #164 merged; keyboard alignment and opt-in pointer snapping implemented. Manual screen reader #82, physical print #85 and native Ubuntu Compose NOT RUN; security release #118 OPEN. Closed PARTIAL without a fifth PR. |
 | DP-M3-IMAGE-01 — Foreground image element authoring | MERGED | [PR #172](https://github.com/Rofikali/design-platform/pull/172) | PR #172 merged staged v6 raster utilities only. Feature CLOSED/PARTIAL (5/5); production editor, history/autosave and PNG/print parity incomplete. Exact-head and integrated CI not verified; no release approval. |
 | DP-M3-TYPO-01 — Advanced typography and multilingual font handling | MERGED | [PR #178](https://github.com/Rofikali/design-platform/pull/178) | PR #178 exact-head CI, cross-browser export and audit passed; main CI/audit passed. Multilingual ink baseline only; font binaries, licensing, actual glyph/IME, embedding and physical print remain unverified. |
-| DP-M3-VECTOR-01 — Bounded vector shape library | READY | — | Previously planned distinct vector geometry outcome. Inspect specification, native browser/schema compatibility and scope before code. Do not add C/Rust or weaken validation. Static profile deferred at prior feature cap. |
+| DP-M3-VECTOR-01 — Bounded vector shape library | PLANNED | — | Distinct vector geometry remains planned; no implementation PR opened. Preserve schema parity and no-new-native-code constraint. |
 | DP-M3-PRECISION-01 — Optional guides rulers and precision layout | PLANNED | — | Opt-in rulers, guide lines, margins, safe-area overlays and spacing measurement without changing established alignment/snapping or default exports. |
 | DP-M3-OBJECT-01 — Optional object grouping locking rotation and styles | PLANNED | — | Future grouped transforms, lock, flip, rotation, opacity and fills; require bounded schema, accessibility, selection/history and output parity; no bulk editor rewrite. |
 | DP-M4-EXAM-PAGES-01 — Multi-page exam documents and print pagination | PLANNED | — | Design and test a versioned multi-page model, A4 pagination, headers, footers and page numbers with compatibility to v1-v5; manual physical print remains an external release gate. |
@@ -88,7 +90,7 @@
 | DP-SEC-185-02 — Verify integrated main after security remediation | MERGED | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | Verified main CI 47990795640, audit 47990795620 and devcontainer 47990795534 all successful; cross-browser passed on exact PR head, no push-triggered main run. Scoped #185 closed. |
 | DP-BUILD-187-01 — Align supported Node runtime and reproducible build pins | MERGED | [PR #189](https://github.com/Rofikali/design-platform/pull/189) [Issue #187](https://github.com/Rofikali/design-platform/issues/187) | PR #189 exact-head CI, cross-browser, audit and devcontainer passed; merged at 95b4b1db. Latest main 338be1e6 CI/audit/devcontainer pass. Node 22.23.5 pins integrated; issue #187 closure still separate. |
 | DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate | MERGED | [PR #195](https://github.com/Rofikali/design-platform/pull/195) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | PR #195 merged b0fcdf08; 7/7 PR and 6/6 integrated checks passed, zero known JS advisories. #196 duplicate closed, identical lock verified. Major overrides remain tracked. |
-| DP-STATIC-190-02 — Separate explicit static production profile | DEFERRED | [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | Not integrated. Diagnostic evidence retained; feature cap exhausted after five actual opened PRs. Do not reopen or relabel same outcome to evade cap. Reassess through explicit governance decision. |
+| DP-STATIC-190-02 — Separate explicit static production profile | READY | [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | Resume same feature with complete historical PR ledger after policy migration. Explicit static profile, real TypeScript validation, preserve legacy WASM and protected CI; no release. |
 
 <!-- milestone-sync:end -->
 

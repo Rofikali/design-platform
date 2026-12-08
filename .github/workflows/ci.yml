@@ -29,9 +29,9 @@ jobs:
         run: node --test scripts/tests/sync-milestone-docs.test.mjs
       - name: Reject stale generated milestone sections
         run: node scripts/sync-milestone-docs.mjs --check
-      - name: Test feature PR identity and governance exemption
+      - name: Test feature PR identity, history and governance exemption
         run: node --test scripts/tests/feature-pr-budget-check.test.mjs
-      - name: Validate actual PR feature identity and five-attempt budget
+      - name: Validate actual PR feature identity and append-only history
         run: node scripts/feature-pr-budget-check.mjs
 
   rust:

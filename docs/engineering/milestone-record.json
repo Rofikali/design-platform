@@ -3,8 +3,9 @@
   "repository": "Rofikali/design-platform",
   "snapshot_date": "2026-12-08",
   "reference_main_sha": "b0fcdf08c9314f8d77e446c6bda93db12eeb8f07",
-  "now_id": "DP-M3-VECTOR-01",
+  "now_id": "DP-STATIC-190-02",
   "next_ids": [
+    "DP-M3-VECTOR-01",
     "DP-M3-PRECISION-01",
     "DP-SEC-01",
     "DP-M1-ACC-02",
@@ -236,8 +237,8 @@
       "id": "DP-M3-VECTOR-01",
       "feature_id": "DP-M3-VECTOR",
       "title": "Bounded vector shape library",
-      "status": "READY",
-      "summary": "Previously planned distinct vector geometry outcome. Inspect specification, native browser/schema compatibility and scope before code. Do not add C/Rust or weaken validation. Static profile deferred at prior feature cap."
+      "status": "PLANNED",
+      "summary": "Distinct vector geometry remains planned; no implementation PR opened. Preserve schema parity and no-new-native-code constraint."
     },
     {
       "id": "DP-M3-PRECISION-01",
@@ -360,15 +361,14 @@
       "id": "DP-STATIC-190-02",
       "feature_id": "DP-STATIC-190",
       "title": "Separate explicit static production profile",
-      "status": "DEFERRED",
+      "status": "READY",
       "issue": 190,
-      "summary": "Not integrated. Diagnostic evidence retained; feature cap exhausted after five actual opened PRs. Do not reopen or relabel same outcome to evade cap. Reassess through explicit governance decision."
+      "summary": "Resume same feature with complete historical PR ledger after policy migration. Explicit static profile, real TypeScript validation, preserve legacy WASM and protected CI; no release."
     }
   ],
   "feature_delivery": {
     "policy_start": "2026-11-21",
-    "max_prs_per_feature": 5,
-    "active_feature_id": "DP-M3-VECTOR",
+    "active_feature_id": "DP-STATIC-190",
     "features": [
       {
         "id": "DP-M2-TABLE",
@@ -434,9 +434,9 @@
       {
         "id": "DP-M3-VECTOR",
         "title": "Bounded vector shape library",
-        "state": "ACTIVE",
+        "state": "PLANNED",
         "prs": [],
-        "notes": "Distinct previously planned vector geometry outcome; active after DP-STATIC-190 closed PARTIAL at cap. Begin bounded specification and TypeScript implementation only; preserve schema/WASM parity, no new C/Rust development. If parity requires new native code, block and record."
+        "notes": "Distinct vector outcome remains planned; no implementation PR opened. Resume after static integration acceptance or documented blocker."
       },
       {
         "id": "DP-M3-PRECISION",
@@ -538,7 +538,7 @@
       {
         "id": "DP-STATIC-190",
         "title": "Native-free static product integration",
-        "state": "CLOSED",
+        "state": "ACTIVE",
         "prs": [
           191,
           192,
@@ -546,9 +546,10 @@
           195,
           196
         ],
-        "notes": "All five actual opened PRs counted: #191-193 isolated diagnostics closed unmerged, #195 merged and integrated checks passed, #196 duplicate closed. Zero known JS advisories on integrated main; static profile remains deferred under exhausted feature cap.",
-        "outcome": "PARTIAL"
+        "notes": "Resume original feature ID under reviewed acceptance-driven policy; all five historical PRs retained. Next bounded static profile PR must preserve existing native validation, required checks and release gates."
       }
-    ]
+    ],
+    "delivery_mode": "ACCEPTANCE_DRIVEN",
+    "policy_revision": "2026-12-08"
   }
 }

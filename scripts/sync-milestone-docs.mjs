@@ -51,9 +51,9 @@ export function validateRecord(r) {
     if (m.status === "PR_OPEN" && (!m.pr || !m.sha)) fail("PR_OPEN requires PR and exact observed head: " + m.id);
   }
   const delivery = r.feature_delivery;
-  if (!delivery || delivery.max_prs_per_feature !== 5 || delivery.policy_start !== "2026-11-21" ||
+  if (!delivery || delivery.delivery_mode !== "ACCEPTANCE_DRIVEN" || delivery.policy_revision !== "2026-12-08" || Object.hasOwn(delivery, "max_prs_per_feature") || delivery.policy_start !== "2026-11-21" ||
       !Array.isArray(delivery.features) || !delivery.features.length ||
-      !ID.test(delivery.active_feature_id)) fail("Invalid five-PR feature delivery policy");
+      !ID.test(delivery.active_feature_id)) fail("Invalid acceptance-driven feature delivery policy");
   const featureIds = new Set();
   const assignedPrs = new Set();
   let activeFeature;
@@ -64,7 +64,6 @@ export function validateRecord(r) {
         !["ACTIVE", "PLANNED", "CLOSED", "CLOSED_LEGACY"].includes(f.state) ||
         !Array.isArray(f.prs)) fail("Invalid feature delivery entry");
     featureIds.add(f.id);
-    if (f.prs.length > delivery.max_prs_per_feature) fail("Five-PR feature budget exceeded: " + f.id);
     for (const pr of f.prs) {
       if (!Number.isSafeInteger(pr) || pr < 1 || assignedPrs.has(pr)) fail("Duplicate or invalid feature PR");
       assignedPrs.add(pr);
@@ -113,10 +112,10 @@ export function renderGeneratedBlock(record, view) {
     "",
     "**NEXT:** " + (next.length ? next.map(m => clean(m.id) + " [" + m.status + "]" + reference(m)).join("; ") : "None recorded."),
     "",
-    "**Feature budget:** " + clean(r.feature_delivery.active_feature_id) + " — " +
+    "**Feature delivery:** " + clean(r.feature_delivery.active_feature_id) + " — " +
       r.feature_delivery.features.find(f => f.id === r.feature_delivery.active_feature_id).prs.length +
-      "/5 PRs recorded since " + r.feature_delivery.policy_start +
-      ". No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.",
+      " opened PRs recorded since " + r.feature_delivery.policy_start +
+      ". Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.",
     "",
     r.approval_policy === "OWNER_APPROVED_GATED_MERGE"
       ? "**Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment."

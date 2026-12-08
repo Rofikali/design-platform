@@ -1,5 +1,7 @@
 # Static integration — partial closure and PR accounting
 
+**2026-12-08 — Acceptance-driven delivery policy (effective only after this change merges):** The earlier five-opened-PR ceiling is superseded. All prior PR IDs remain assigned to the original feature, including abandoned and duplicate attempts. The canonical active feature and generated record govern work; reuse existing open PR, document acceptance gaps, exact-head and integration checks, resolve review threads and stop at verified acceptance or a real blocker. No paid service, new C/Rust development, publication or protection relaxation authorized. Older cap language below is historical, not operative.
+
 Reference main b0fcdf08c9314f8d77e446c6bda93db12eeb8f07. PR #195 exact head 55c110a71b5f200a5bab349d0dd0389172046ef3: workflows 48020017045, 48020016968, 48020016969, 48020017244 all passed (7 jobs). Integrated main workflows 48020947180, 48020947090, 48020947040 all passed (6 jobs). Integrated JS audit job 147321602611 reported no known vulnerabilities and parent probe resolved minimatch 11.0.10. Canonical dependency lock equals the reviewed #196 lock byte-for-byte; recovered artifact lock SHA-256 9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0. Existing scoped minimatch and tar major overrides remain risks, not full compatibility certification.
 
 | PR | Actual outcome |

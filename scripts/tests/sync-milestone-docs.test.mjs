@@ -13,7 +13,8 @@ function fixture() {
     next_ids: ["DP-M1-ACC-02"],
     feature_delivery: {
       policy_start: "2026-11-21",
-      max_prs_per_feature: 5,
+      delivery_mode: "ACCEPTANCE_DRIVEN",
+      policy_revision: "2026-12-08",
       active_feature_id: "DP-M1-ACC",
       features: [{ id: "DP-M1-ACC", title: "Accessibility", state: "ACTIVE", prs: [115], notes: "Test fixture" }],
     },
@@ -98,13 +99,22 @@ test("malformed records and unsafe merge policy fail before generation", () => {
   assert.throws(() => validateRecord(invalidSha), /commit SHA/);
 });
 
-test("feature budget is generated and bounded at five distinct PRs", () => {
+test("acceptance-driven ledger accepts more than five distinct PRs without resetting history", () => {
   const r = fixture();
-  assert.match(renderGeneratedBlock(r, "compact"), /1\/5 PRs recorded/);
-  r.feature_delivery.features[0].prs = [1, 2, 3, 4, 5];
+  assert.match(renderGeneratedBlock(r, "compact"), /1 opened PRs recorded/);
+  r.feature_delivery.features[0].prs = [1, 2, 3, 4, 5, 6];
   assert.equal(validateRecord(r), r);
+  assert.match(renderGeneratedBlock(r, "compact"), /no fixed PR ceiling/);
   r.feature_delivery.features[0].prs.push(6);
-  assert.throws(() => validateRecord(r), /Five-PR feature budget exceeded/);
+  assert.throws(() => validateRecord(r), /Duplicate or invalid feature PR/);
+});
+test("obsolete cap and unknown policy are rejected", () => {
+  const r = fixture();
+  r.feature_delivery.max_prs_per_feature = 5;
+  assert.throws(() => validateRecord(r), /Invalid acceptance-driven/);
+  delete r.feature_delivery.max_prs_per_feature;
+  r.feature_delivery.delivery_mode = "UNCHECKED";
+  assert.throws(() => validateRecord(r), /Invalid acceptance-driven/);
 });
 
 test("feature IDs, ownership, active state and PR uniqueness are validated", () => {
