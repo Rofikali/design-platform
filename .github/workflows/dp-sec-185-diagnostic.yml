@@ -1,4 +1,4 @@
-name: DP-SEC-185 isolated lockfile experiment
+name: DP-SEC-185 exact candidate archive and residual audit
 on:
   push:
     branches: ['diagnostics/dp-sec-185-tar-20261208']
@@ -8,15 +8,16 @@ concurrency:
   group: dp-sec-185-experiment
   cancel-in-progress: true
 jobs:
-  resolve:
+  archive-and-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: web
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: '1f9a54daa4630eed83ab878aa691abfb702e2e98'
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -25,65 +26,63 @@ jobs:
         with:
           version: 10.11.0
           run_install: false
-      - name: Inspect upstream constraints and candidate versions
+      - name: Frozen install of exact protected PR candidate
         run: |
-          pnpm --version
-          pnpm view @mapbox/node-pre-gyp@2.0.3 dependencies --json
-          pnpm view @mapbox/node-pre-gyp@latest version dependencies engines --json
-          pnpm view tar@8.0.2 version engines dependencies --json
-          pnpm view cross-spawn@7.1.2 version engines --json
-      - name: Resolve an experimental scoped tar override (not approved for merge)
+          git rev-parse HEAD
+          sha256sum package.json pnpm-lock.yaml
+          pnpm install --frozen-lockfile
+      - name: Synthetic archive roundtrip using parent-resolved tar
         run: |
-          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json","utf8")); p.pnpm ??= {}; p.pnpm.overrides ??= {}; p.pnpm.overrides["@mapbox/node-pre-gyp>tar"]="8.0.2"; fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
-          pnpm install --lockfile-only --ignore-scripts
-          git diff --stat
-          grep -E '^  (tar|cross-spawn)@' pnpm-lock.yaml
-      - name: Strict production audit of candidate
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createRequire} from 'node:module';
+          import {mkdtemp, mkdir, writeFile, readFile, readdir, rm} from 'node:fs/promises';
+          import {resolve, join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          const store=resolve('node_modules/.pnpm');
+          const parents=(await readdir(store)).filter(n=>n.startsWith('@mapbox+node-pre-gyp@'));
+          assert.ok(parents.length>0,'parent package must be installed');
+          for (const p of parents) {
+            const req=createRequire(join(store,p,'node_modules/@mapbox/node-pre-gyp/package.json'));
+            const tar=req('tar');
+            const root=await mkdtemp(join(tmpdir(),'dp-sec-185-'));
+            try {
+              const input=join(root,'input'), output=join(root,'output'), archive=join(root,'sample.tgz');
+              await mkdir(join(input,'nested'),{recursive:true});
+              await mkdir(output);
+              const bytes=Buffer.from('design-platform archive compatibility fixture\n');
+              await writeFile(join(input,'nested','sample.txt'),bytes);
+              await tar.create({cwd:input,file:archive,gzip:true},['nested/sample.txt']);
+              const entries=[];
+              await tar.list({file:archive,onentry:entry=>entries.push(entry.path)});
+              assert.deepEqual(entries,['nested/sample.txt']);
+              await tar.extract({cwd:output,file:archive,strict:true});
+              assert.deepEqual(await readFile(join(output,'nested','sample.txt')),bytes);
+              console.log('PASS parent-resolved tar create/list/extract',p,req.resolve('tar'));
+            } finally { await rm(root,{recursive:true,force:true}); }
+          }
+          NODE
+      - name: Preserve required strict audit
         run: pnpm audit --prod --audit-level high
-      - name: Preserve experimental resolution for review
+      - name: Enumerate residual advisory metadata
+        run: |
+          status=0
+          pnpm audit --prod --audit-level low --json > residual-audit.json || status=$?
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const report=JSON.parse(readFileSync('residual-audit.json','utf8'));
+          if(!report.metadata?.vulnerabilities || !report.advisories || typeof report.advisories!=='object') throw Error('Unexpected audit JSON structure');
+          const v=report.metadata.vulnerabilities;
+          console.log('Counts:',JSON.stringify(v));
+          for (const a of Object.values(report.advisories)) console.log(JSON.stringify({package:a.module_name,severity:a.severity,id:a.github_advisory_id||a.id,patched:a.patched_versions,url:a.url}));
+          if(v.high || v.critical) throw Error('High/critical findings remain');
+          NODE
+      - name: Save residual audit JSON for review
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dp-sec-185-experimental-resolution
-          path: |
-            web/package.json
-            web/pnpm-lock.yaml
+          name: dp-sec-185-residual-audit
+          path: web/residual-audit.json
           retention-days: 3
-          if-no-files-found: error
-      - name: Record exact generated manifest and lockfile delta
-        run: |
-          sha256sum package.json pnpm-lock.yaml
-          git diff --no-ext-diff -- package.json pnpm-lock.yaml
-      - name: Install resolved dependency candidate
-        run: pnpm install --frozen-lockfile
-      - name: Verify native package tar API and actual dependency resolution
-        run: |
-          pnpm why tar
-          pnpm why cross-spawn
-          node --input-type=module -e 'import {createRequire} from "node:module"; import {readdirSync} from "node:fs"; import {resolve} from "node:path"; const store=resolve("node_modules/.pnpm"); const parents=readdirSync(store).filter(n=>n.startsWith("@mapbox+node-pre-gyp@")); if(!parents.length) throw Error("Missing node-pre-gyp"); for(const p of parents){const req=createRequire(resolve(store,p,"node_modules/@mapbox/node-pre-gyp/package.json"));const tar=req("tar"); for(const k of ["extract","create","list"]) if(typeof tar[k]!=="function") throw Error("Missing tar API "+k);console.log(p,req.resolve("tar"));}'
-      - name: Install wasm-pack
-        uses: jetli/wasm-pack-action@v0.4.0
-        with:
-          version: 'v0.15.0'
-      - name: Install Chrome
-        id: setup-chrome
-        uses: browser-actions/setup-chrome@v2
-      - name: Build WASM adapter
-        run: pnpm run build:wasm
-      - name: Type check
-        run: pnpm exec nuxt typecheck
-      - name: Run frontend tests
-        run: pnpm exec vitest run
-      - name: Run real-browser WASM smoke test
-        env:
-          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: pnpm run test:wasm-browser
-      - name: Run real editor import/export browser test
-        env:
-          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: pnpm run test:editor-browser
-      - name: Install Playwright browser engines
-        run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - name: Cross-browser export regression
-        run: pnpm run test:export-cross-browser
-
+          if-no-files-found: warn
