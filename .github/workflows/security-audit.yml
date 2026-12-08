@@ -44,6 +44,8 @@ jobs:
           run_install: false
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Verify scoped minimatch override compatibility
+        run: node scripts/dependency-override-compatibility.mjs 11.0.10
       # The previously waived picomatch advisory is no longer reported by the
       # registry. Restore the native, unwaived production audit gate.
       - name: Audit production dependencies (strict, no exceptions)

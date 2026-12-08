@@ -300,3 +300,6 @@ Explain in easy English, but retain correct professional terminology. Teach the 
 ## 2026-12-08 — Native-free static production integration lane
 
 Owner authorizes create/read/update/modify/delete, PR creation, documented self-review and eligible merges; existing checks, review threads and branch protection remain mandatory. See [static integration decision](docs/engineering/static-integration-2026-12-08.md) (repository-root path) and #190. No new C/Rust development, deployment or spend; existing required CI may run its native regression jobs until a separately reviewed transition.
+
+
+**DP-STATIC-190 dependency adoption candidate:** exact recovered lock SHA-256 `9136f46d247936140771ff38b9b12cc35070c8739a7be8424293ed44ca93e0a0`; scoped node-forge and readdir-glob/minimatch overrides only, original native/SSR and protected CI retained. See [security decision](docs/security/dp-static-190-dependency-candidate.md). Candidate awaiting actual PR registration, review and required CI; no release approval.
