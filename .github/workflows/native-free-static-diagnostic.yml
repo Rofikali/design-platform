@@ -19,6 +19,11 @@ jobs:
         with:
           node-version: '24.23.0'
           package-manager-cache: false
+      - name: Check diagnostic scripts before dependency resolution
+        run: |
+          node --check scripts/native-free-static-evidence.mjs
+          node --check scripts/native-free-dependency-experiment.mjs
+          node --test scripts/native-free-static-evidence.check.mjs scripts/native-free-dependency-experiment.check.mjs
       - name: Install exact package manager
         run: |
           npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund pnpm@10.11.0
@@ -31,14 +36,11 @@ jobs:
           test ! -e generated/design-wasm
       - name: Prepare isolated dependency remediation candidate
         run: |
-          node --test scripts/native-free-dependency-experiment.check.mjs
           node scripts/native-free-dependency-experiment.mjs
           pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
           pnpm install --frozen-lockfile --ignore-scripts
           test ! -e generated/design-wasm
           sha256sum package.json pnpm-lock.yaml
-      - name: Artifact guard regression tests (Node test runner)
-        run: node --test scripts/native-free-static-evidence.check.mjs
       - name: Actual TypeScript checks
         run: |
           pnpm exec nuxt typecheck
