@@ -62,7 +62,17 @@ function main(){
  assert.ok(!result.error&&!result.signal,'audit execution unavailable');
  let report;try{report=JSON.parse(result.stdout);}catch{throw Error('invalid audit JSON');}
  const audit=auditSummary(report,result.status);
- console.log('STATIC_DEPENDENCY_AUDIT '+JSON.stringify({source,lockSha256,...audit,status:'diagnostic-not-approved'}));
+ const advisories=report.advisories??{};
+ assert.ok(advisories&&typeof advisories==='object'&&!Array.isArray(advisories)&&Object.keys(advisories).length<=1000,'invalid advisory details');
+ const rows=Object.values(advisories).map(a=>{
+  assert.ok(a&&typeof a.module_name==='string'&&/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(a.module_name)&&a.module_name.length<=214,'invalid advisory package');
+  assert.ok(['low','moderate','high','critical'].includes(a.severity),'invalid advisory severity');
+  const range=v=>typeof v==='string'&&/^[0-9a-zA-Z.*<>=~^|+ -]{1,160}$/.test(v)?v:null;
+  const ghsa=typeof a.github_advisory_id==='string'&&/^GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/i.test(a.github_advisory_id)?a.github_advisory_id:null;
+  return {package:a.module_name,severity:a.severity,ghsa,affected:range(a.vulnerable_versions),patched:range(a.patched_versions)};
+ });
+ assert.ok(Object.values(audit.counts).reduce((a,b)=>a+b,0)===0?rows.length===0:rows.length>0,'advisory details inconsistent');
+ console.log('STATIC_DEPENDENCY_AUDIT '+JSON.stringify({source,lockSha256,...audit,records:rows,status:'diagnostic-not-approved'}));
  assert.ok(!audit.canonicalHighThresholdBlocked,'high/critical dependency advisory blocks diagnostic');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main();

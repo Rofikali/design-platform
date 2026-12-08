@@ -29,6 +29,14 @@ jobs:
           test ! -e generated/design-wasm
           pnpm install --frozen-lockfile --ignore-scripts
           test ! -e generated/design-wasm
+      - name: Prepare isolated dependency remediation candidate
+        run: |
+          node --test scripts/native-free-dependency-experiment.check.mjs
+          node scripts/native-free-dependency-experiment.mjs
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+          pnpm install --frozen-lockfile --ignore-scripts
+          test ! -e generated/design-wasm
+          sha256sum package.json pnpm-lock.yaml
       - name: Artifact guard regression tests (Node test runner)
         run: node --test scripts/native-free-static-evidence.check.mjs
       - name: Actual TypeScript checks
@@ -55,3 +63,12 @@ jobs:
       - name: Verify exact static artifact and dependency evidence
         run: |
           node scripts/native-free-static-evidence.mjs
+      - name: Retain generated candidate configuration for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-free-dependency-candidate
+          path: |
+            web/package.json
+            web/pnpm-lock.yaml
+          retention-days: 3
+          if-no-files-found: error
