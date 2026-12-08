@@ -22,7 +22,9 @@ jobs:
           fetch-depth: 0 # needed for governance exemption PR base comparison
       - uses: actions/setup-node@v7
         with:
-          node-version: "22.14.0"
+          node-version-file: ".node-version"
+      - name: Verify Node runtime pin consistency
+        run: node --test scripts/tests/node-runtime-pins.test.mjs
       - name: Verify milestone generator safeguards
         run: node --test scripts/tests/sync-milestone-docs.test.mjs
       - name: Reject stale generated milestone sections
@@ -63,7 +65,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "22.14.0"
+          node-version-file: ".node-version"
       - uses: pnpm/action-setup@v6
         with:
           version: 10.11.0

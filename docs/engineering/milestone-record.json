@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "Rofikali/design-platform",
   "snapshot_date": "2026-12-08",
-  "reference_main_sha": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-  "now_id": "DP-SEC-185-01",
+  "reference_main_sha": "89c108543b84eb54ef89f13220620d1982491cbc",
+  "now_id": "DP-BUILD-187-01",
   "next_ids": [
     "DP-M3-VECTOR-01",
     "DP-M3-PRECISION-01",
@@ -320,17 +320,37 @@
     {
       "id": "DP-SEC-185-01",
       "feature_id": "DP-SEC-185",
-      "title": "Remediate tar and cross-spawn strict audit failures",
-      "status": "CI_PENDING",
+      "title": "Remediate strict JavaScript and Rust dependency audit failures",
+      "status": "MERGED",
       "pr": 182,
       "issue": 185,
-      "summary": "JS audit and app/Docker/browser checks passed on prior head; Rust audit found serde_json advisories. Exact CI-generated 1.0.157 lock passes 40 tests, Clippy and WASM. Protected checks must rerun."
+      "summary": "PR #182 merged after 7/7 exact-head jobs passed; exact dependency blobs and 6/6 applicable integrated main jobs verified. Issue #185 closed; remaining risks tracked separately.",
+      "sha": "89c108543b84eb54ef89f13220620d1982491cbc"
+    },
+    {
+      "id": "DP-SEC-185-02",
+      "feature_id": "DP-SEC-185",
+      "title": "Verify integrated main after security remediation",
+      "status": "MERGED",
+      "issue": 185,
+      "summary": "Verified main CI 47990795640, audit 47990795620 and devcontainer 47990795534 all successful; cross-browser passed on exact PR head, no push-triggered main run. Scoped #185 closed.",
+      "pr": 182,
+      "sha": "89c108543b84eb54ef89f13220620d1982491cbc"
+    },
+    {
+      "id": "DP-BUILD-187-01",
+      "feature_id": "DP-BUILD-187",
+      "title": "Align supported Node runtime and reproducible build pins",
+      "status": "CI_PENDING",
+      "issue": 187,
+      "summary": "Node 22.23.5 diagnostic passed frozen engine-strict install, audit, 287 frontend tests, WASM/editor and static generation. Pin CI and Docker, add drift test; protected checks pending.",
+      "pr": 189
     }
   ],
   "feature_delivery": {
     "policy_start": "2026-11-21",
     "max_prs_per_feature": 5,
-    "active_feature_id": "DP-SEC-185",
+    "active_feature_id": "DP-BUILD-187",
     "features": [
       {
         "id": "DP-M2-TABLE",
@@ -480,11 +500,21 @@
       {
         "id": "DP-SEC-185",
         "title": "Strict production dependency audit remediation",
-        "state": "ACTIVE",
+        "state": "CLOSED",
         "prs": [
           182
         ],
-        "notes": "PR #182 retains P0 security lane. Prior head passed JS audit, core/frontend, devcontainer and cross-browser; Rust audit failed on serde_json. Diagnostic 47988828991 generated patched lock and passed workspace checks. Recheck all exact-head gates, then main; #186 tracks residual JS advisories."
+        "notes": "Scoped #185 resolved: #182 merged at 89c108543b84eb54ef89f13220620d1982491cbc, 7/7 exact-head jobs and 6/6 applicable main jobs passed. Issue closed. #186, #118 and #187 remain separate; no release approval.",
+        "outcome": "DONE"
+      },
+      {
+        "id": "DP-BUILD-187",
+        "title": "Supported Node LTS runtime alignment",
+        "state": "ACTIVE",
+        "prs": [
+          189
+        ],
+        "notes": "Exact Node 22.23.5 Jod and official Docker image verified by successful diagnostic 47990910296. #189 aligns canonical .node-version, CI and Docker pins with drift guard and docs. Full protected PR and main CI pending."
       }
     ]
   }
