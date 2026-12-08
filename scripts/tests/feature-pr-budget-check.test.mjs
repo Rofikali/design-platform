@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePrEvent, isGovernanceOnlyPath } from "../feature-pr-budget-check.mjs";
+import { validatePrEvent, isGovernanceOnlyPath, preservePrHistory } from "../feature-pr-budget-check.mjs";
 
 function record() {
   return {
@@ -12,7 +12,7 @@ function record() {
       { id: "DP-M3-IMAGE-01", feature_id: "DP-M3-IMAGE", title: "Images", status: "PLANNED", summary: "Later" },
     ],
     feature_delivery: {
-      policy_start: "2026-11-21", max_prs_per_feature: 5, active_feature_id: "DP-M3-ALIGN",
+      policy_start: "2026-11-21", delivery_mode: "ACCEPTANCE_DRIVEN", policy_revision: "2026-12-08", active_feature_id: "DP-M3-ALIGN",
       features: [
         { id: "DP-M3-ALIGN", title: "Alignment", state: "ACTIVE", prs: [160, 161], notes: "Active" },
         { id: "DP-M3-IMAGE", title: "Images", state: "PLANNED", prs: [], notes: "Next" },
@@ -27,12 +27,12 @@ function event(id = "DP-M3-ALIGN", num = 161, title = "feat: alignment") {
 test("accepts one declared active feature and registered real number", () => {
   const r = record(); assert.equal(validatePrEvent(r, event()), r);
 });
-test("closed/failed attempts still count, and a sixth registered PR fails", () => {
+test("closed/failed attempts still count, and a sixth registered PR is eligible", () => {
   assert.throws(() => validatePrEvent(record(), event("DP-M3-ALIGN", 162)), /Actual GitHub PR #162 missing/);
   const r = record(); r.feature_delivery.features[0].prs = [160, 161, 162, 163, 164];
   assert.equal(validatePrEvent(r, event("DP-M3-ALIGN", 164)), r);
   r.feature_delivery.features[0].prs.push(165);
-  assert.throws(() => validatePrEvent(r, event("DP-M3-ALIGN", 165)), /Five-PR feature budget exceeded/);
+  assert.equal(validatePrEvent(r, event("DP-M3-ALIGN", 165)), r);
 });
 test("cannot attach a PR to a planned, closed or unknown feature", () => {
   assert.throws(() => validatePrEvent(record(), event("DP-M3-IMAGE")), /currently active/);
@@ -70,7 +70,7 @@ test("main push checks the ledger without inventing a PR number", () => {
   const r = record(); assert.equal(validatePrEvent(r, { ref: "refs/heads/main" }), r);
 });
 
-test("governance transition preserves exhausted feature budget across contributors", () => {
+test("governance transition preserves historical PRs across contributors", () => {
   const r = record();
   const previous = r.feature_delivery.features[0];
   previous.prs = [160, 161, 162, 163, 164];
@@ -103,4 +103,30 @@ test("Dependabot maintenance is restricted to dependency manifests", () => {
   e.pull_request.base.repo.full_name = "Rofikali/design-platform";
   e.pull_request.user = {login: "someone", type: "User"};
   assert.throws(() => validatePrEvent(r, e, ["web/package.json"]), /exactly one/);
+});
+
+test("base ledger cannot be erased, reordered, reassigned or truncated", () => {
+  const previous = record();
+  const candidate = structuredClone(previous);
+  candidate.feature_delivery.features[0].prs.push(162);
+  assert.equal(preservePrHistory(previous, candidate), candidate);
+  for (const prs of [[161, 160], [160], [162, 160, 161]]) {
+    const bad = structuredClone(previous);
+    bad.feature_delivery.features[0].prs = prs;
+    assert.throws(() => preservePrHistory(previous, bad), /append-only/);
+  }
+  const missing = structuredClone(previous);
+  missing.feature_delivery.features.pop();
+  assert.throws(() => preservePrHistory(previous, missing), /Historical feature removed/);
+  const moved = structuredClone(previous);
+  moved.feature_delivery.features[0].prs = [160];
+  moved.feature_delivery.features[1].prs = [161];
+  assert.throws(() => preservePrHistory(previous, moved), /append-only/);
+});
+test("old five-PR base can migrate without changing historical assignments", () => {
+  const previous = record();
+  delete previous.feature_delivery.delivery_mode;
+  delete previous.feature_delivery.policy_revision;
+  previous.feature_delivery.max_prs_per_feature = 5;
+  assert.equal(preservePrHistory(previous, record()).feature_delivery.delivery_mode, "ACCEPTANCE_DRIVEN");
 });

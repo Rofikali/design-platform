@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Prospective five-opened-PR budget gate; requires no new dependency.
+// Acceptance-driven PR identity and historical ledger gate; requires no new dependency.
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -66,6 +66,21 @@ export function validatePrEvent(record, event, changedFiles = []) {
   return record;
 }
 
+// Base may still carry the old policy during the one-time migration. Never
+// validate it against the new schema; preserve every assigned historical PR.
+export function preservePrHistory(previous, current) {
+  validateRecord(current);
+  requireValid(Array.isArray(previous?.feature_delivery?.features), "Missing base feature history");
+  const byId = new Map(current.feature_delivery.features.map(f => [f.id, f]));
+  for (const old of previous.feature_delivery.features) {
+    requireValid(typeof old?.id === "string" && Array.isArray(old.prs), "Invalid base feature history");
+    const next = byId.get(old.id);
+    requireValid(Boolean(next), "Historical feature removed: " + old.id);
+    requireValid(old.prs.every((pr, i) => next.prs[i] === pr), "Historical PR ledger is append-only: " + old.id);
+  }
+  return current;
+}
+
 export function governanceChangedFiles(baseSha) {
   requireValid(typeof baseSha === "string" && SHA.test(baseSha), "Invalid PR base SHA");
   const result = execFileSync("git", ["diff", "--no-renames", "--name-only", "-z", baseSha, "HEAD"],
@@ -81,10 +96,16 @@ export function run() {
     const body = typeof event.pull_request?.body === "string" ? event.pull_request.body : "";
     const exempt = /^Feature-ID:[ \t]*GOVERNANCE-EXEMPT[ \t]*$/m.test(body);
     const paths = event.pull_request && (exempt || isDependencyMaintenance(event.pull_request)) ? governanceChangedFiles(event.pull_request.base?.sha) : [];
+    if (event.pull_request) {
+      const base = event.pull_request.base?.sha;
+      requireValid(typeof base === "string" && SHA.test(base), "Invalid PR base SHA");
+      const previous = JSON.parse(execFileSync("git", ["show", base + ":docs/engineering/milestone-record.json"], { cwd: ROOT, encoding: "utf8" }));
+      preservePrHistory(previous, record);
+    }
     validatePrEvent(record, event, paths);
   }
-  console.log("Feature PR budget gate valid (GitHub history must also be reconciled manually).");
+  console.log("Feature PR identity and append-only ledger gate valid (reconcile live GitHub history before opening).");
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { run(); } catch (e) { console.error("Feature PR budget FAILED: " + e.message); process.exitCode = 1; }
+  try { run(); } catch (e) { console.error("Feature PR identity/history FAILED: " + e.message); process.exitCode = 1; }
 }

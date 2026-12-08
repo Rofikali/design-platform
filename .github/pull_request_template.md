@@ -6,7 +6,7 @@ Feature-ID: REPLACE-WITH-ACTIVE-ID
 
 ## Scope and evidence
 - Milestone / customer problem / selected READY item:
-- Stable feature ID / existing opened PR count (0–5) / this PR slot / remaining budget: 
+- Stable feature ID / all prior opened PRs / existing open work checked / acceptance gap: 
 - Previous feature DONE/PARTIAL/BLOCKED and any deferred acceptance links:
 - Base main SHA, actual PR head SHA, related issue:
 - Changed editor (Nuxt/Vue/TypeScript) / Rust/WASM files, compatibility and rollback:
@@ -16,7 +16,7 @@ Feature-ID: REPLACE-WITH-ACTIVE-ID
 
 ## IMGENGINE-derived milestone documentation transaction
 - [ ] Reconciled `main`, existing PRs and merged SHAs from live GitHub before updating dated documentation.
-- [ ] Applied feature-delivery-policy.md: no more than five opened PR attempts for this feature; track this PR number in the milestone source after creation, do not reset counts for abandoned PRs, and close/advance when budget is exhausted.
+- [ ] Applied acceptance-driven feature-delivery-policy.md: register the actual PR number, preserve all historical attempts, reuse existing open PR, document measurable acceptance and remaining gaps; no fixed PR ceiling or bypass of CI.
 - [ ] Material milestone status, NOW/NEXT, selected PR head or merge evidence updated in `docs/engineering/milestone-record.json`; ran generator and included **all seven generated views in the same PR**, or explained N/A for an immaterial change.
 - [ ] Ran `node --test scripts/tests/sync-milestone-docs.test.mjs` and `node scripts/sync-milestone-docs.mjs --check` or recorded local NOT RUN and awaited exact-head CI.
 - [ ] Assessed AGENTS.md, SKILLS.md, README.md, next.md, docs index and scoped instructions; updated only affected facts.
