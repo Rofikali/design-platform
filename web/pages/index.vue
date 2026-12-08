@@ -57,6 +57,8 @@ const resizeState = ref<{ id: string; pointerId: number; startClientX: number; s
 let historyReady = false;
 let historyTimer: ReturnType<typeof setTimeout> | undefined;
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+let designRevision = 0;
+let storageRevision = 0;
 
 const selectedElement = computed(() => elements.value.find((element) => element.id === selectedId.value) ?? null);
 const selectedTextStyle = computed(() => selectedElement.value?.type === "text"
@@ -212,7 +214,7 @@ function createFromTemplate() {
     const document = createTemplateDocument(selectedTemplateId.value);
     applySnapshot(JSON.stringify(document));
     history.value = createHistory(snapshot());
-    statusMessage.value = `Loaded “${selectedTemplate.value.name}”. Edit it below; changes save in this browser.`;
+    statusMessage.value = `Loaded “${selectedTemplate.value.name}”. Edit it below; local saving requires autosave to be enabled.`;
   } catch (error) {
     statusMessage.value = `Could not load template: ${error instanceof Error ? error.message : "unknown error"}`;
   }
@@ -580,7 +582,8 @@ function redo() {
   applySnapshot(transition.snapshot);
   statusMessage.value = "Redo applied.";
 }
-watch([elements, pageWidth, pageHeight, pageBackground, backgroundImage], () => {
+watch([elements, pageWidth, pageHeight, pageBackground, backgroundImage, outputSizeMm, templateMetadata], () => {
+  designRevision++;
   if (!historyReady) return;
   if (historyTimer) clearTimeout(historyTimer);
   historyTimer = setTimeout(() => {
@@ -590,7 +593,7 @@ watch([elements, pageWidth, pageHeight, pageBackground, backgroundImage], () => 
   if (autosaveTimer) clearTimeout(autosaveTimer);
   if (!autosaveEnabled.value || storageBusy.value) return;
   autosaveTimer = setTimeout(() => {
-    if (!autosaveEnabled.value || !localAutosaveEnabled()) return;
+    if (!autosaveEnabled.value || storageBusy.value || !localAutosaveEnabled()) return;
     if (recoveryPending.value) {
       statusMessage.value = "Autosave paused to protect unreadable saved data. Download a recovery copy or explicitly replace it.";
       return;
@@ -605,26 +608,50 @@ watch([elements, pageWidth, pageHeight, pageBackground, backgroundImage], () => 
     }
   }, 300);
 }, { deep: true, flush: "sync" });
+// Stop persistence when saved data cannot be safely read or a restore loses
+// its original canvas/storage context. Never silently overwrite unknown bytes.
+function failClosedRestore(message: string) {
+  stopLocalAutosave();
+  const persisted = setLocalAutosaveEnabled(false);
+  statusMessage.value = message + (persisted ? " Local autosave is off." : " Paused in this tab; could not persist the disabled preference.") + " Download JSON to keep your current design.";
+}
 async function restoreConsentedDesign() {
+  const beforeDesign = designRevision;
+  const beforeStorage = storageRevision;
   const result = loadLocalDocument(STORAGE_KEY);
-  if (result.status === "loaded") {
-    try {
-      const saved = parseEditorDocumentJson(result.value);
-      if (saved.backgroundImage) await validateEmbeddedBackgroundImage(saved.backgroundImage);
-      if (!autosaveEnabled.value || !localAutosaveEnabled()) return;
-      applySnapshot(result.value);
-      invalidSavedDocument.value = null;
-      statusMessage.value = "Restored the last locally saved design.";
-    } catch {
-      if (!autosaveEnabled.value || !localAutosaveEnabled()) return;
-      invalidSavedDocument.value = result.value;
-      statusMessage.value = "Saved browser data could not be read. Autosave is paused so it is not overwritten; download a recovery copy or explicitly replace it.";
-    }
-  } else if (result.status === "unavailable") {
-    statusMessage.value = "Browser storage is unavailable; use JSON download to keep a copy.";
-  } else {
-    statusMessage.value = "Local autosave enabled. Future edits are saved in this browser.";
+  if (result.status === "unavailable") {
+    failClosedRestore("Saved browser data could not be read safely.");
+    return;
   }
+  if (result.status === "empty") {
+    statusMessage.value = "Local autosave enabled. Future edits are saved in this browser.";
+    return;
+  }
+  let valid = true;
+  try {
+    const saved = parseEditorDocumentJson(result.value);
+    if (saved.backgroundImage) await validateEmbeddedBackgroundImage(saved.backgroundImage);
+  } catch { valid = false; }
+  if (!autosaveEnabled.value || !localAutosaveEnabled()) return;
+  const latest = loadLocalDocument(STORAGE_KEY);
+  if (designRevision !== beforeDesign || storageRevision !== beforeStorage ||
+      latest.status !== "loaded" || latest.value !== result.value) {
+    failClosedRestore("The canvas or saved browser data changed during restoration; no saved design was applied.");
+    return;
+  }
+  if (!valid) {
+    invalidSavedDocument.value = result.value;
+    statusMessage.value = "Saved browser data could not be read. Autosave is paused so it is not overwritten; download a recovery copy or explicitly replace it.";
+    return;
+  }
+  if (historyTimer) clearTimeout(historyTimer);
+  historyTimer = undefined;
+  applySnapshot(result.value);
+  if (historyTimer) clearTimeout(historyTimer);
+  historyTimer = undefined;
+  history.value = createHistory(snapshot());
+  invalidSavedDocument.value = null;
+  statusMessage.value = "Restored the last locally saved design.";
 }
 function stopLocalAutosave() {
   autosaveEnabled.value = false;
@@ -639,10 +666,7 @@ async function enableLocalAutosave() {
   }
   autosaveEnabled.value = true;
   storageBusy.value = true;
-  try {
-    await restoreConsentedDesign();
-    history.value = createHistory(snapshot());
-  } finally { storageBusy.value = false; }
+  try { await restoreConsentedDesign(); } finally { storageBusy.value = false; }
 }
 function pauseLocalAutosave() {
   stopLocalAutosave();
@@ -662,8 +686,9 @@ function deleteSavedDesign() {
     : "Could not confirm saved design deletion and disabled preference; check browser storage settings.";
 }
 function onLocalPreferenceChanged(event: StorageEvent) {
+  if (event.key === STORAGE_KEY || event.key === LOCAL_AUTOSAVE_PREFERENCE || event.key === null) storageRevision++;
   if (event.key === LOCAL_AUTOSAVE_PREFERENCE || event.key === null) {
-    if (!localAutosaveEnabled()) {
+    if (event.newValue !== "enabled" || !localAutosaveEnabled()) {
       stopLocalAutosave();
       invalidSavedDocument.value = null;
       statusMessage.value = "Local autosave disabled in another tab.";

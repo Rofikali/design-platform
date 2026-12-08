@@ -172,6 +172,27 @@ async function verifyLocalStoragePrivacy(browserName,browser){
   await first.reload({waitUntil:'networkidle'});
   await first.locator('#enable-local-autosave').waitFor({state:'visible'});
   if(await read(first)!==null)throw Error(browserName+': deleted bytes returned after reload');
+  // Simulate a selective storage read error, while writes remain possible.
+  // The real enable control must fail closed, never overwrite unreadable bytes.
+  const sentinel='unreadable-fixture-preserve';
+  await first.evaluate(({key,sentinel})=>{
+   localStorage.setItem(key,sentinel);
+   const read=Storage.prototype.getItem;
+   window.__dpReadFailureOriginal=read;
+   Storage.prototype.getItem=function(k){
+    if(this===localStorage&&k===key)throw new Error('synthetic storage read failure');
+    return read.call(this,k);
+   };
+  },{key,sentinel});
+  await first.locator('#enable-local-autosave').click();
+  await first.waitForFunction(()=>document.querySelector('.tools-panel > p.hint[role="status"]')?.textContent?.includes('could not be read safely'));
+  await first.evaluate(()=>{Storage.prototype.getItem=window.__dpReadFailureOriginal;delete window.__dpReadFailureOriginal;});
+  await add(first);
+  await first.waitForTimeout(700);
+  if(await read(first)!==sentinel||await first.evaluate(k=>localStorage.getItem(k),pref)!=='disabled')throw Error(browserName+': unreadable data not protected');
+  await first.locator('#delete-local-design').click();
+  if(await read(first)!==null)throw Error(browserName+': fixture cleanup failed');
+  process.stdout.write('PASS: '+browserName+' unreadable saved data fails closed without overwrite\n');
   if (staticProfile) await assertPolicyClean(first,browserName,'privacy-reload');
   if (staticProfile) await assertPolicyClean(second,browserName,'privacy-second-tab');
   process.stdout.write('PASS: '+browserName+' fresh default-off, actual two-tab revocation, key deletion and disabled reload\n');

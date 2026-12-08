@@ -1,7 +1,7 @@
 name: Static profile candidate
 on:
   push:
-    branches: [main, integration/static-csp-preparation-20261208]
+    branches: [main, integration/static-privacy-preparation-20261208]
     paths: ['web/**', '.github/workflows/static-profile.yml', '.node-version', 'fixtures/**']
   pull_request:
     paths: ['web/**', '.github/workflows/static-profile.yml', '.node-version', 'fixtures/**']

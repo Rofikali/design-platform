@@ -171,3 +171,6 @@ Owner authorizes create/read/update/modify/delete, PR creation, documented self-
 
 
 **Privacy successor preparation (not yet accepted):** port previously tested default-off local storage, separate explicit preference, legacy bytes retention, pause/delete and actual shared-origin tab revocation to canonical dual-profile baseline 6f8f89c554e2aa9450b5fcb36f996f31c98b894b. Preserve static CSP and actual legacy WASM tests, adapt both browser drivers to explicit consent. See docs/engineering/static-privacy-integration-2026-12-08.md. Await #200 merge and integrated evidence before opening successor; no deployment or paid service.
+
+
+**Privacy candidate safety review:** #200 merged at 07100cae537fd5aba05580dd128c44d9f22920e4 after seven PR checks passed; exact prior PR tree matches main. Added fail-closed read-error handling, canvas/storage revision guards during asynchronous restore, re-read exact saved bytes before applying, cancel pending autosave while busy and preserve history when no saved document was restored. Explicit cross-tab revocation observed even if re-enabled quickly; not atomic. Real browser synthetic selective read failure tests preserve unknown bytes with writes still available. Candidate isolated CI pending; no claim of complete concurrency proof or release approval.
