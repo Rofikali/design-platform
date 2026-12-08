@@ -1,7 +1,7 @@
 name: Static profile candidate
 on:
   push:
-    branches: [main, integration/static-profile-20261208]
+    branches: [main, integration/static-csp-preparation-20261208]
     paths: ['web/**', '.github/workflows/static-profile.yml', '.node-version', 'fixtures/**']
   pull_request:
     paths: ['web/**', '.github/workflows/static-profile.yml', '.node-version', 'fixtures/**']
@@ -17,12 +17,14 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version-file: .node-version
       - name: Install pinned package manager
         run: |
-          npm install --prefix "$RUNNER_TEMP/dp-pnpm" --ignore-scripts pnpm@10.11.0
+          npm install --prefix "$RUNNER_TEMP/dp-pnpm" --ignore-scripts --no-audit --no-fund pnpm@10.11.0
           echo "$RUNNER_TEMP/dp-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Frozen install without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts

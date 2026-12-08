@@ -317,3 +317,6 @@ Owner authorizes create/read/update/modify/delete, PR creation, documented self-
 
 
 **Prepared static CSP integration (not yet a PR or release candidate):** Based on PR #199 head 6c6943da816afde551a7e15fff21d51ad8457042, reuse reviewed diagnostic CSP from b2c95c4bd0dc09c4590014ac760ecf1fb6b7c0ac; static-only prefetch suppression, exact HTML hashes, loopback enforcement, positive and negative probes across Chromium/Firefox/WebKit, detached headers retained. Legacy profile stays unchanged; privacy remains separate. Await #199 exact-head and integrated main, reconcile successor against live main before opening PR. No deployment, new native development or paid service. See docs/engineering/static-csp-integration-2026-12-08.md.
+
+
+**CSP candidate verification preparation:** #199 merged at fd86d91d358f567d3f2060708e4e0a7fd4361c80; verified identical tree to exact PR head 6c6943da816afde551a7e15fff21d51ad8457042. Reconcile successor ancestry without force push, preserve legacy behavior via early return in typed manifest hook, disable checkout credential persistence, scope temporary push CI to this CSP branch rather than obsolete static branch. Static integrated #199 job passed; other integrated checks pending at inspection. Run isolated CSP checks before PR, no production approval.
