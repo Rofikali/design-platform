@@ -1,0 +1,52 @@
+name: DP-SEC-185 isolated lockfile experiment
+on:
+  push:
+    branches: ['diagnostics/dp-sec-185-tar-20261208']
+permissions:
+  contents: read
+concurrency:
+  group: dp-sec-185-experiment
+  cancel-in-progress: true
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.14.0'
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.11.0
+          run_install: false
+      - name: Inspect upstream constraints and candidate versions
+        run: |
+          pnpm --version
+          pnpm view @mapbox/node-pre-gyp@2.0.3 dependencies --json
+          pnpm view @mapbox/node-pre-gyp@latest version dependencies engines --json
+          pnpm view tar@8.0.2 version engines dependencies --json
+          pnpm view cross-spawn@7.1.2 version engines --json
+      - name: Resolve an experimental scoped tar override (not approved for merge)
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json","utf8")); p.pnpm ??= {}; p.pnpm.overrides ??= {}; p.pnpm.overrides["@mapbox/node-pre-gyp>tar"]="8.0.2"; fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+          pnpm install --lockfile-only --ignore-scripts
+          git diff --stat
+          grep -E '^  (tar|cross-spawn)@' pnpm-lock.yaml
+      - name: Strict production audit of candidate
+        run: pnpm audit --prod --audit-level high
+      - name: Preserve experimental resolution for review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dp-sec-185-experimental-resolution
+          path: |
+            web/package.json
+            web/pnpm-lock.yaml
+          retention-days: 3
+          if-no-files-found: error
