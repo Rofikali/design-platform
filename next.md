@@ -35,13 +35,13 @@
 <!-- GENERATED from docs/engineering/milestone-record.json by scripts/sync-milestone-docs.mjs. DO NOT EDIT. -->
 ### Milestone snapshot (generated: 2026-12-08)
 
-**Reference main:** de70388e7d01d293d60e6ae630cc5b67bd382d82 (dated snapshot; re-check live GitHub before acting).
+**Reference main:** fd86d91d358f567d3f2060708e4e0a7fd4361c80 (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-STATIC-190-02 — Separate explicit static production profile** [CI_PENDING]. [PR #199](https://github.com/Rofikali/design-platform/pull/199) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
+**NOW:** **DP-STATIC-190-03 — Static-only CSP enforcement and verification** [CI_PENDING]. [PR #200](https://github.com/Rofikali/design-platform/pull/200) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
 
-**NEXT:** DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
+**NEXT:** DP-STATIC-190-04 [PLANNED] [Issue #190](https://github.com/Rofikali/design-platform/issues/190); DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature delivery:** DP-STATIC-190 — 6 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
+**Feature delivery:** DP-STATIC-190 — 7 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -90,7 +90,9 @@
 | DP-SEC-185-02 — Verify integrated main after security remediation | MERGED | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | Verified main CI 47990795640, audit 47990795620 and devcontainer 47990795534 all successful; cross-browser passed on exact PR head, no push-triggered main run. Scoped #185 closed. |
 | DP-BUILD-187-01 — Align supported Node runtime and reproducible build pins | MERGED | [PR #189](https://github.com/Rofikali/design-platform/pull/189) [Issue #187](https://github.com/Rofikali/design-platform/issues/187) | PR #189 exact-head CI, cross-browser, audit and devcontainer passed; merged at 95b4b1db. Latest main 338be1e6 CI/audit/devcontainer pass. Node 22.23.5 pins integrated; issue #187 closure still separate. |
 | DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate | MERGED | [PR #195](https://github.com/Rofikali/design-platform/pull/195) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | PR #195 merged b0fcdf08; 7/7 PR and 6/6 integrated checks passed, zero known JS advisories. #196 duplicate closed, identical lock verified. Major overrides remain tracked. |
-| DP-STATIC-190-02 — Separate explicit static production profile | CI_PENDING | [PR #199](https://github.com/Rofikali/design-platform/pull/199) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | PR #199 introduces explicit build profiles, real TypeScript validation, existing legacy WASM and a separate static CI job. Exact-head checks pending. CSP and privacy integration remain separate. |
+| DP-STATIC-190-02 — Separate explicit static production profile | MERGED | [PR #199](https://github.com/Rofikali/design-platform/pull/199) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | PR #199 merged; eight PR jobs and seven integrated jobs passed. Native-free static profile, 287 application and six Node tests, full editor and three browser engines, zero JS advisories. |
+| DP-STATIC-190-03 — Static-only CSP enforcement and verification | CI_PENDING | [PR #200](https://github.com/Rofikali/design-platform/pull/200) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | Isolated run 48027991212 passed 287 app + 8 Node tests, strict CSP on three engines, zero JS advisories. PR #200 exact-head and integration checks pending. |
+| DP-STATIC-190-04 — Opt-in browser storage and privacy controls | PLANNED | [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | Reconcile verified diagnostic privacy changes with canonical build profiles; preserve legacy documents and test actual cross-tab revocation, deletion and reload. |
 
 <!-- milestone-sync:end -->
 
@@ -1131,3 +1133,12 @@ Owner authorizes create/read/update/modify/delete, PR creation, documented self-
 
 
 **Static profile CI correction:** Exact head 383f8ae9a0edc9730c4f8a9a58b08d947fd93a7b: all seven legacy jobs passed (runs 48025938310, 48025938129, 48025938159, 48025938231). Static run 48025938149/job 147338474064 passed six Node guard tests, 287 application tests, full Chromium TypeScript editor regression, two Chromium PNG exports (2400x1000 and 1588x2246, reference comparisons zero differing pixels); multilingual import test timed out at line 147 after saved v8 text matched because it still required legacy WASM status. Firefox/WebKit static and final audit evidence not reached. Correct both multilingual import/export expected status assertions using explicit test mode, preserve exact legacy expectations, retain saved-content/DOM/JSON/PNG/ink/network assertions, add bounded fixture status diagnostics. New exact-head CI pending.
+
+
+**Prepared static CSP integration (not yet a PR or release candidate):** Based on PR #199 head 6c6943da816afde551a7e15fff21d51ad8457042, reuse reviewed diagnostic CSP from b2c95c4bd0dc09c4590014ac760ecf1fb6b7c0ac; static-only prefetch suppression, exact HTML hashes, loopback enforcement, positive and negative probes across Chromium/Firefox/WebKit, detached headers retained. Legacy profile stays unchanged; privacy remains separate. Await #199 exact-head and integrated main, reconcile successor against live main before opening PR. No deployment, new native development or paid service. See docs/engineering/static-csp-integration-2026-12-08.md.
+
+
+**CSP candidate verification preparation:** #199 merged at fd86d91d358f567d3f2060708e4e0a7fd4361c80; verified identical tree to exact PR head 6c6943da816afde551a7e15fff21d51ad8457042. Reconcile successor ancestry without force push, preserve legacy behavior via early return in typed manifest hook, disable checkout credential persistence, scope temporary push CI to this CSP branch rather than obsolete static branch. Static integrated #199 job passed; other integrated checks pending at inspection. Run isolated CSP checks before PR, no production approval.
+
+
+**Static CSP verification checkpoint:** PR #199 integrated main fd86d91d358f567d3f2060708e4e0a7fd4361c80: runs 48027455453, 48027455700, 48027455630, 48027455614 all passed (7 jobs). Isolated CSP head bae1508c6b7b70e06c29526cdd82dc0dfbfc678a run 48027991212 job 147345423056: 287 application and eight Node tests, full editor and all three browser engines CSP positive/negative probes plus multilingual/PNG; 15 files, 297877 bytes, largest 198698, zero maps, tree 8ccbe36da4d1d69f477bf5491d7d62131f7b0099a33241d459c6132eff4ac79c, zero known JS advisories. Detached headers: 3 HTML, 2 inline hashes, SHA 708421adf7670ede45f1f5b208033200fff91caa8277606d60a866d4503b00a2; artifact 16152712190 (521-byte ZIP, sha256:10a9f2b604a1e364b3a7f9e5e46ba1d2e6bb25d0d0cd882405437957b7823112). Not a website bundle or provider approval. PR #200 opened and registered; fresh CI pending.

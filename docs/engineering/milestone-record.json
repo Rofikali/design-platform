@@ -2,9 +2,10 @@
   "schema_version": 1,
   "repository": "Rofikali/design-platform",
   "snapshot_date": "2026-12-08",
-  "reference_main_sha": "de70388e7d01d293d60e6ae630cc5b67bd382d82",
-  "now_id": "DP-STATIC-190-02",
+  "reference_main_sha": "fd86d91d358f567d3f2060708e4e0a7fd4361c80",
+  "now_id": "DP-STATIC-190-03",
   "next_ids": [
+    "DP-STATIC-190-04",
     "DP-M3-VECTOR-01",
     "DP-M3-PRECISION-01",
     "DP-SEC-01",
@@ -361,10 +362,28 @@
       "id": "DP-STATIC-190-02",
       "feature_id": "DP-STATIC-190",
       "title": "Separate explicit static production profile",
-      "status": "CI_PENDING",
+      "status": "MERGED",
       "issue": 190,
-      "summary": "PR #199 introduces explicit build profiles, real TypeScript validation, existing legacy WASM and a separate static CI job. Exact-head checks pending. CSP and privacy integration remain separate.",
-      "pr": 199
+      "summary": "PR #199 merged; eight PR jobs and seven integrated jobs passed. Native-free static profile, 287 application and six Node tests, full editor and three browser engines, zero JS advisories.",
+      "pr": 199,
+      "sha": "fd86d91d358f567d3f2060708e4e0a7fd4361c80"
+    },
+    {
+      "id": "DP-STATIC-190-03",
+      "feature_id": "DP-STATIC-190",
+      "title": "Static-only CSP enforcement and verification",
+      "status": "CI_PENDING",
+      "pr": 200,
+      "issue": 190,
+      "summary": "Isolated run 48027991212 passed 287 app + 8 Node tests, strict CSP on three engines, zero JS advisories. PR #200 exact-head and integration checks pending."
+    },
+    {
+      "id": "DP-STATIC-190-04",
+      "feature_id": "DP-STATIC-190",
+      "title": "Opt-in browser storage and privacy controls",
+      "status": "PLANNED",
+      "issue": 190,
+      "summary": "Reconcile verified diagnostic privacy changes with canonical build profiles; preserve legacy documents and test actual cross-tab revocation, deletion and reload."
     }
   ],
   "feature_delivery": {
@@ -546,9 +565,10 @@
           193,
           195,
           196,
-          199
+          199,
+          200
         ],
-        "notes": "PR #198 merged and integrated verification passed. All historical attempts retained; #199 introduces explicit static build and shared legacy/static validation selection. Required exact-head and main checks pending; no release."
+        "notes": "PR #199 merged and all seven integrated checks passed. PR #200 integrates isolated verified CSP; all historical PRs preserved. Required exact-head and integrated checks pending; no release."
       }
     ],
     "delivery_mode": "ACCEPTANCE_DRIVEN",

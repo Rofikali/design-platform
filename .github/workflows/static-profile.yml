@@ -1,7 +1,7 @@
 name: Static profile candidate
 on:
   push:
-    branches: [main, integration/static-profile-20261208]
+    branches: [main, integration/static-csp-preparation-20261208]
     paths: ['web/**', '.github/workflows/static-profile.yml', '.node-version', 'fixtures/**']
   pull_request:
     paths: ['web/**', '.github/workflows/static-profile.yml', '.node-version', 'fixtures/**']
@@ -17,12 +17,14 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version-file: .node-version
       - name: Install pinned package manager
         run: |
-          npm install --prefix "$RUNNER_TEMP/dp-pnpm" --ignore-scripts pnpm@10.11.0
+          npm install --prefix "$RUNNER_TEMP/dp-pnpm" --ignore-scripts --no-audit --no-fund pnpm@10.11.0
           echo "$RUNNER_TEMP/dp-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Frozen install without lifecycle scripts
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -30,7 +32,8 @@ jobs:
         run: |
           node --check scripts/editor-browser-smoke.mjs
           node --check scripts/export-cross-browser.mjs
-          node --test scripts/build-profile.check.mjs scripts/native-free-static-evidence.check.mjs
+          node --check scripts/native-free-static-csp.mjs
+          node --test scripts/build-profile.check.mjs scripts/native-free-static-evidence.check.mjs scripts/native-free-static-csp.check.mjs
           node scripts/minimatch-parent-probe.mjs 11.0.10
       - name: TypeScript validation and tests
         env:
@@ -47,3 +50,12 @@ jobs:
         run: node scripts/export-cross-browser.mjs --static
       - name: Static artifact and fresh dependency evidence
         run: node scripts/native-free-static-evidence.mjs
+      - name: Generate detached candidate security headers
+        run: node scripts/native-free-static-csp.mjs "$RUNNER_TEMP/native-free-candidate-headers.txt"
+      - name: Retain candidate security headers for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: static-candidate-security-headers
+          path: ${{ runner.temp }}/native-free-candidate-headers.txt
+          retention-days: 3
+          if-no-files-found: error
