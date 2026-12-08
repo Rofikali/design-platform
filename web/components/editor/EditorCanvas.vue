@@ -98,7 +98,7 @@ const emit = defineEmits<{
         </button>
       </div>
     </div>
-    <p class="canvas-note">Designs auto-save in this browser. Download JSON for a portable copy. JSON import and export use the selected validation profile: TypeScript for the static build, or Rust/WASM when available in the legacy build.</p>
+    <p class="canvas-note">Designs auto-save in this browser only when local autosave is enabled. Download JSON for a portable copy. JSON import and export use the selected validation profile: TypeScript for the static build, or Rust/WASM when available in the legacy build.</p>
   </section>
 </template>
 

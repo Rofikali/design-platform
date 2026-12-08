@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadLocalDocument, saveLocalDocument, type LocalStorageLike } from "../utils/local-document-storage";
+import { loadLocalDocument, saveLocalDocument, localAutosaveEnabled, setLocalAutosaveEnabled, removeLocalDocument, LOCAL_AUTOSAVE_PREFERENCE, type LocalStorageLike } from "../utils/local-document-storage";
 
 function fakeStorage(initial: Record<string, string> = {}): LocalStorageLike {
   const values = new Map(Object.entries(initial));
@@ -64,5 +64,30 @@ describe("saveLocalDocument", () => {
       setItem: () => { throw new Error("quota exceeded"); },
     };
     expect(saveLocalDocument("design:v1", "x", 4, () => brokenStorage)).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("explicit local autosave preference", () => {
+  it("defaults off even with legacy saved data, and accepts only the exact marker", () => {
+    const storage = fakeStorage({ "design:v1": "legacy" });
+    expect(localAutosaveEnabled(() => storage)).toBe(false);
+    storage.setItem(LOCAL_AUTOSAVE_PREFERENCE, "unexpected");
+    expect(localAutosaveEnabled(() => storage)).toBe(false);
+    expect(setLocalAutosaveEnabled(true, () => storage)).toBe(true);
+    expect(localAutosaveEnabled(() => storage)).toBe(true);
+    expect(setLocalAutosaveEnabled(false, () => storage)).toBe(true);
+    expect(localAutosaveEnabled(() => storage)).toBe(false);
+    expect(storage.getItem("design:v1")).toBe("legacy");
+  });
+  it("fails off when storage is inaccessible", () => {
+    const denied = () => { throw new Error("denied"); };
+    expect(localAutosaveEnabled(denied)).toBe(false);
+    expect(setLocalAutosaveEnabled(true, denied)).toBe(false);
+    expect(removeLocalDocument("design:v1", denied)).toBe(false);
+  });
+  it("removes only the requested document key", () => {
+    const removeItem = vi.fn();
+    expect(removeLocalDocument("design:v1", () => ({ removeItem }))).toBe(true);
+    expect(removeItem).toHaveBeenCalledExactlyOnceWith("design:v1");
   });
 });
