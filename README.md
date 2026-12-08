@@ -132,3 +132,5 @@ Then open http://localhost:3000. The first image build installs the toolchains a
 - Later milestones should prove core editor interaction reliability, template workflows, and export fidelity before adding server persistence or expanding template categories.
 
 Read [`next.md`](next.md) for the complete product, engineering, security, operations, free/paid, finance and management roadmap and the current execution queue. For the seven-level engineering model, agent handoff/continuation, CI efficiency, document HLD/LLD, security, release and product strategy, start with the [engineering documentation map](docs/engineering/documentation-map.md). Also read `docs/product/mvp.md`, `docs/architecture/system-overview.md`, `docs/security/threat-model.md`, and `docs/testing/strategy.md` before extending the prototype.
+
+> Dependency maintenance policy (2026-12-08, proposed): GitHub Dependabot npm updates limited to `web/package.json` and `web/pnpm-lock.yaml` may pass the feature identity gate without consuming a product feature slot. All security, compatibility, CI and merge requirements remain mandatory. See issue #118; no release authorization.
