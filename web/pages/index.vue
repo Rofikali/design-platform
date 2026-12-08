@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import EditorCanvas from "~/components/editor/EditorCanvas.vue";
 import { clampElementPosition, clampElementSize, nextElementId } from "~/utils/editor-helpers";
-import { loadLocalDocument, saveLocalDocument } from "~/utils/local-document-storage";
+import { loadLocalDocument, saveLocalDocument, localAutosaveEnabled, setLocalAutosaveEnabled, removeLocalDocument, LOCAL_AUTOSAVE_PREFERENCE } from "~/utils/local-document-storage";
 import { createHistory, recordHistory, redoHistory, undoHistory } from "~/utils/document-history";
 import { moveElementLayer } from "~/utils/element-layers";
 import { alignToPage, type Alignment } from "~/utils/element-alignment";
@@ -40,7 +40,9 @@ const selectedTemplateId = ref<TemplateId>("exam-paper-a4");
 const selectedTemplate = computed(() => templates.find((template) => template.id === selectedTemplateId.value) ?? templates[0]!);
 const nextId = ref(3);
 const selectedId = ref<string | null>("heading-1");
-const statusMessage = ref("Changes are saved in this browser only.");
+const statusMessage = ref("Local autosave is off. Download JSON to keep your design.");
+const autosaveEnabled = ref(false);
+const storageBusy = ref(false);
 // Keep the exact unreadable autosave in memory until the user explicitly replaces it.
 const invalidSavedDocument = ref<string | null>(null);
 const recoveryPending = computed(() => invalidSavedDocument.value !== null);
@@ -488,7 +490,7 @@ function downloadRecoveryCopy() {
   statusMessage.value = "Recovery copy downloaded. The original saved data is still preserved in this browser.";
 }
 function replaceInvalidAutosaveWithCurrentDesign() {
-  if (invalidSavedDocument.value === null) return;
+  if (invalidSavedDocument.value === null || !autosaveEnabled.value || !localAutosaveEnabled()) return;
   const result = saveLocalDocument(STORAGE_KEY, snapshot(), MAX_FILE_CHARS);
   if (result.status === "saved") {
     invalidSavedDocument.value = null;
@@ -512,7 +514,7 @@ async function onBackgroundImageSelected(event: Event) {
   if (!file) return;
   try {
     backgroundImage.value = await prepareBackgroundImage(file);
-    statusMessage.value = "Background image added. It is included in local saves and JSON exports.";
+    statusMessage.value = "Background image added. It is included in JSON exports and local saves when autosave is enabled.";
   } catch (error) {
     statusMessage.value = `Background image rejected: ${error instanceof Error ? error.message : "invalid image"}`;
   }
@@ -540,9 +542,12 @@ async function onFileSelected(event: Event) {
     selectedId.value = parsed.elements[0]?.id ?? null;
     nextId.value = parsed.elements.length + 1;
     history.value = createHistory(snapshot());
-    statusMessage.value = validation.engine === "wasm"
-      ? "Document imported and validated with WebAssembly. It is stored only in this browser."
-      : "Document imported with TypeScript fallback validation. It is stored only in this browser.";
+    const importNotice = validation.engine === "wasm"
+      ? "Document imported and validated with WebAssembly."
+      : "Document imported with TypeScript fallback validation.";
+    statusMessage.value = importNotice + (autosaveEnabled.value && localAutosaveEnabled() && !recoveryPending.value
+      ? " Loaded into the editor; local autosave is enabled."
+      : " Loaded into the editor; download JSON to keep a copy.");
   } catch (error) {
     statusMessage.value = `Import failed: ${error instanceof Error ? error.message : "invalid document"}`;
   }
@@ -583,7 +588,9 @@ watch([elements, pageWidth, pageHeight, pageBackground, backgroundImage], () => 
     history.value = recordHistory(history.value, current);
   }, 300);
   if (autosaveTimer) clearTimeout(autosaveTimer);
+  if (!autosaveEnabled.value || storageBusy.value) return;
   autosaveTimer = setTimeout(() => {
+    if (!autosaveEnabled.value || !localAutosaveEnabled()) return;
     if (recoveryPending.value) {
       statusMessage.value = "Autosave paused to protect unreadable saved data. Download a recovery copy or explicitly replace it.";
       return;
@@ -598,24 +605,85 @@ watch([elements, pageWidth, pageHeight, pageBackground, backgroundImage], () => 
     }
   }, 300);
 }, { deep: true, flush: "sync" });
-onMounted(async () => {
+async function restoreConsentedDesign() {
   const result = loadLocalDocument(STORAGE_KEY);
   if (result.status === "loaded") {
     try {
       const saved = parseEditorDocumentJson(result.value);
       if (saved.backgroundImage) await validateEmbeddedBackgroundImage(saved.backgroundImage);
+      if (!autosaveEnabled.value || !localAutosaveEnabled()) return;
       applySnapshot(result.value);
+      invalidSavedDocument.value = null;
       statusMessage.value = "Restored the last locally saved design.";
-    }
-    catch {
+    } catch {
+      if (!autosaveEnabled.value || !localAutosaveEnabled()) return;
       invalidSavedDocument.value = result.value;
       statusMessage.value = "Saved browser data could not be read. Autosave is paused so it is not overwritten; download a recovery copy or explicitly replace it.";
     }
   } else if (result.status === "unavailable") {
     statusMessage.value = "Browser storage is unavailable; use JSON download to keep a copy.";
+  } else {
+    statusMessage.value = "Local autosave enabled. Future edits are saved in this browser.";
+  }
+}
+function stopLocalAutosave() {
+  autosaveEnabled.value = false;
+  if (autosaveTimer) clearTimeout(autosaveTimer);
+  autosaveTimer = undefined;
+}
+async function enableLocalAutosave() {
+  if (storageBusy.value || autosaveEnabled.value) return;
+  if (!setLocalAutosaveEnabled(true)) {
+    statusMessage.value = "Could not enable local autosave; use JSON download.";
+    return;
+  }
+  autosaveEnabled.value = true;
+  storageBusy.value = true;
+  try {
+    await restoreConsentedDesign();
+    history.value = createHistory(snapshot());
+  } finally { storageBusy.value = false; }
+}
+function pauseLocalAutosave() {
+  stopLocalAutosave();
+  const saved = setLocalAutosaveEnabled(false);
+  invalidSavedDocument.value = null;
+  statusMessage.value = saved
+    ? "Local autosave paused. Previously saved data is retained until you delete it."
+    : "Autosave paused in this tab; could not persist the preference. It may resume after reload.";
+}
+function deleteSavedDesign() {
+  stopLocalAutosave();
+  const disabled = setLocalAutosaveEnabled(false);
+  const removed = removeLocalDocument(STORAGE_KEY);
+  if (removed) invalidSavedDocument.value = null;
+  statusMessage.value = removed && disabled
+    ? "Saved design deleted from this browser. Local autosave is off."
+    : "Could not confirm saved design deletion and disabled preference; check browser storage settings.";
+}
+function onLocalPreferenceChanged(event: StorageEvent) {
+  if (event.key === LOCAL_AUTOSAVE_PREFERENCE || event.key === null) {
+    if (!localAutosaveEnabled()) {
+      stopLocalAutosave();
+      invalidSavedDocument.value = null;
+      statusMessage.value = "Local autosave disabled in another tab.";
+    }
+  }
+}
+onMounted(async () => {
+  window.addEventListener("storage", onLocalPreferenceChanged);
+  autosaveEnabled.value = localAutosaveEnabled();
+  if (autosaveEnabled.value) {
+    storageBusy.value = true;
+    try { await restoreConsentedDesign(); } finally { storageBusy.value = false; }
   }
   history.value = createHistory(snapshot());
   historyReady = true;
+});
+onUnmounted(() => {
+  stopLocalAutosave();
+  if (historyTimer) clearTimeout(historyTimer);
+  window.removeEventListener("storage", onLocalPreferenceChanged);
 });
 </script>
 
@@ -676,6 +744,13 @@ onMounted(async () => {
           <button type="button" @click="downloadRecoveryCopy">Download recovery copy</button>
           <button type="button" class="primary" @click="replaceInvalidAutosaveWithCurrentDesign">Replace saved data with current design</button>
         </section>
+        <section aria-labelledby="local-save-heading">
+          <h3 id="local-save-heading">Local storage</h3>
+          <p class="hint">Autosave is {{ autosaveEnabled ? "on" : "off" }}. Saved designs stay in this browser until deleted. Enabling restores any previous saved design and may replace the current canvas; download JSON first if needed.</p>
+          <button v-if="!autosaveEnabled" id="enable-local-autosave" type="button" :disabled="storageBusy" @click="enableLocalAutosave">Enable local autosave and restore saved design</button>
+          <button v-else id="pause-local-autosave" type="button" :disabled="storageBusy" @click="pauseLocalAutosave">Pause local autosave</button>
+          <button id="delete-local-design" type="button" :disabled="storageBusy" @click="deleteSavedDesign">Delete saved design from this browser</button>
+        </section>
         <p class="hint">Select an element on the page to edit it.</p>
         <hr />
         <h2>Selection</h2>
@@ -693,7 +768,7 @@ onMounted(async () => {
             <button type="button" :disabled="selectedLayerIndex <= 0" @click="reorderSelectedLayer('back')">Send to back</button>
             <button type="button" :disabled="selectedLayerIndex < 0 || selectedLayerIndex >= elements.length - 1" @click="reorderSelectedLayer('front')">Bring to front</button>
           </div>
-          <p class="hint">Later items render in front. Changes are included in undo and local autosave.</p>
+          <p class="hint">Later items render in front. Changes are included in undo and local autosave when enabled.</p>
         </fieldset>
         <template v-if="selectedElement">
           <p class="selected-name" role="status" aria-live="polite" aria-atomic="true">{{ selectionAnnouncement }}</p>

@@ -10,11 +10,9 @@ const webRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const repositoryRoot = resolve(webRoot, "..");
 const chrome = process.env.CHROME_BIN || "google-chrome";
 const fixturePath = resolve(repositoryRoot, "fixtures/document-v1.json");
-const wasmJsPath = resolve(webRoot, "generated/design-wasm/design_wasm.js");
-const wasmBinaryPath = resolve(webRoot, "generated/design-wasm/design_wasm_bg.wasm");
 const timeoutMs = 60_000;
 
-await Promise.all([readFile(wasmJsPath), readFile(wasmBinaryPath)]);
+
 
 async function freePort() {
   const server = createServer();
@@ -131,10 +129,10 @@ async function main() {
   try {
     // Exercise the built application. Nuxt's Vite dev SSR module loader can
     // reject internal pnpm paths in headless CI, which is unrelated to editor UI.
-    const build = startProcess("pnpm", ["exec", "nuxt", "build"], { cwd: webRoot });
+    const build = startProcess("pnpm", ["run", "build:static:diagnostic"], { cwd: webRoot });
     await waitForSuccessfulExit(build, "Nuxt production build");
 
-    nuxt = startProcess("pnpm", ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`], {
+    nuxt = startProcess("pnpm", ["exec", "node", "scripts/native-free-static-server.mjs", String(port)], {
       cwd: webRoot,
       env: { ...process.env, NODE_ENV: "production" },
     });
@@ -267,6 +265,24 @@ async function main() {
     // startup. Wait for that public-ish runtime marker rather than matching
     // SSR text, which can exist before the event handlers are active.
     await waitForPage("Vue app mount", "Boolean(document.querySelector('#__nuxt')?.__vue_app__)");
+    async function optInAutosave() {
+      await waitForPage("local autosave enable control", "Boolean(document.querySelector('#enable-local-autosave') && !document.querySelector('#enable-local-autosave').disabled)");
+      await evaluate("document.querySelector('#enable-local-autosave').click(); true");
+      await waitForPage("local autosave enabled", "Boolean(document.querySelector('#pause-local-autosave') && !document.querySelector('#pause-local-autosave').disabled)");
+    }
+    // Default must neither restore legacy bytes nor write edits without consent.
+    await evaluate("localStorage.setItem('design-platform:document:v1','legacy-unconsented'); location.reload(); true");
+    await waitForPage("legacy data not restored", "Boolean(document.querySelector('#__nuxt')?.__vue_app__ && document.querySelector('#enable-local-autosave'))");
+    if (await evaluate("Boolean(document.querySelector('#recovery-heading'))")) throw Error("Unconsented legacy bytes were loaded");
+    await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Add rectangle'))?.click(); true");
+    await delay(700);
+    if (await evaluate("localStorage.getItem('design-platform:document:v1')") !== 'legacy-unconsented') throw Error("Unconsented edit overwrote legacy document");
+    await evaluate("document.querySelector('#delete-local-design').click(); true");
+    if (await evaluate("localStorage.getItem('design-platform:document:v1')") !== null) throw Error("Explicit deletion failed");
+    await evaluate("localStorage.clear(); location.reload(); true");
+    await waitForPage("fresh editor after privacy test", "Boolean(document.querySelector('#__nuxt')?.__vue_app__ && document.querySelector('#enable-local-autosave'))");
+    await optInAutosave();
+
 
     // REUSE-02: measure native capabilities before introducing a new layout schema.
     const nativeLayout = await evaluate(`(() => {
@@ -346,6 +362,7 @@ async function main() {
     await evaluate("localStorage.clear(); location.reload(); true");
     await waitForPage("fresh editor after recovery regression", "document.querySelector('.design-page')?.innerText || ''", value => value.includes("Your design starts here"));
     await waitForPage("Vue app mount after recovery regression", "Boolean(document.querySelector('#__nuxt')?.__vue_app__)");
+    await optInAutosave();
 
     // Prove that a real edit is autosaved and survives a browser reload.
     // This protects the persistence watcher, not just the isolated storage helper.
@@ -366,10 +383,21 @@ async function main() {
       "document.querySelector('.design-page')?.innerText || ''",
       value => value.includes("Autosave survives reload"),
     );
+    await evaluate("document.querySelector('#pause-local-autosave').click(); true");
+    await waitForPage("autosave paused", "Boolean(document.querySelector('#enable-local-autosave'))");
+    const beforePausedEdit = await evaluate("localStorage.getItem('design-platform:document:v1')");
+    await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Add rectangle'))?.click(); true");
+    await delay(700);
+    if (await evaluate("localStorage.getItem('design-platform:document:v1')") !== beforePausedEdit) throw Error("Paused autosave wrote document");
+    await evaluate("location.reload(); true");
+    await waitForPage("paused preference persists", "Boolean(document.querySelector('#__nuxt')?.__vue_app__ && document.querySelector('#enable-local-autosave'))");
+    if (await evaluate("document.querySelector('.design-page')?.innerText || ''").then(v=>v.includes("Autosave survives reload"))) throw Error("Paused document restored");
+    process.stdout.write("PASS: default-off local storage, legacy preservation, explicit deletion, consented restore and persisted pause\\n");
     // Reset to a clean baseline for the remaining starter-design export checks.
     await evaluate("localStorage.clear(); location.reload(); true");
     await waitForPage("clean starter design after persistence test", "document.querySelector('.design-page')?.innerText || ''", value => value.includes("Your design starts here"));
     await waitForPage("Vue app remount after persistence reset", "Boolean(document.querySelector('#__nuxt')?.__vue_app__)");
+    await optInAutosave();
 
     // Audit the rendered control names and named canvas group in the real browser.
     // This is a targeted regression check, not a replacement for screen-reader testing.
@@ -451,7 +479,7 @@ async function main() {
     }
 
     
-    // Nuxt 4 exposes a separate route-announcement live region; select the editor's\n    // own message instead of the first status element in the document.\n    // Export must report WASM, not the TypeScript fallback.
+    // Nuxt 4 exposes a separate route-announcement live region; select the editor's\n    // own message instead of the first status element in the document.\n    // This diagnostic must report the TypeScript profile, not WASM.
     await evaluate("Array.from(document.querySelectorAll('button')).find(button => button.textContent.includes('Download JSON'))?.click(); true");
     let exportStatus;
     try {
@@ -464,9 +492,9 @@ async function main() {
       const diagnostics = await evaluate("JSON.stringify({ status: document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || '', buttons: Array.from(document.querySelectorAll('button')).map(button => ({ text: button.textContent.trim(), hasVueComponent: Boolean(button.__vueParentComponent) })), wasmResources: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('design_wasm') || name.endsWith('.wasm')) })");
       throw new Error(`JSON export status never reached a terminal state: ${error.message}. Browser diagnostics: ${diagnostics}`);
     }
-    if (!exportStatus.includes("validated with WebAssembly and downloaded")) {
+    if (!exportStatus.includes("TypeScript fallback validation")) {
       const diagnostics = await evaluate("JSON.stringify({ status: document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || '', wasmResources: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('design_wasm') || name.endsWith('.wasm')) })");
-      throw new Error(`JSON export did not use WASM. Browser diagnostics: ${diagnostics}`);
+      throw new Error(`JSON export did not use the TypeScript-only profile. Browser diagnostics: ${diagnostics}`);
     }
     const exportedPath = await waitFor("downloaded JSON file", async () => {
       const names = await readdir(downloads);
@@ -492,7 +520,7 @@ async function main() {
       return true;
     })()`;
     await evaluate(importExpression);
-    await waitForPage("WASM-backed JSON import", "document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || ''", value => value.includes("imported and validated with WebAssembly"));
+    await waitForPage("TypeScript JSON import", "document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || ''", value => value.includes("imported with TypeScript fallback validation"));
     await waitForPage("imported fixture visible on canvas", "document.querySelector('.design-page')?.innerText || ''", value => value.includes("Exam Paper"));
     await waitForPage("fixture import autosave", "document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || ''", value => value.includes("Auto-saved locally in this browser"));
 
@@ -1845,7 +1873,7 @@ async function main() {
     await waitForPage("Vue mounted after v8 reload", "Boolean(document.querySelector('#__nuxt')?.__vue_app__)");
     await waitForPage("v8 layout survives reload", advancedSaved);
 
-    // Verify the actual JSON download includes both bindings and the WASM path.
+    // Verify the actual JSON download includes both bindings in the TypeScript profile.
     for (const name of await readdir(downloads)) {
       if (/^design-platform-document(?: \(\d+\))?\.json$/.test(name)) await rm(resolve(downloads, name));
     }
@@ -1938,7 +1966,7 @@ async function main() {
     }
     await cdp.send("Emulation.setEmulatedMedia", { media: "screen" });
 
-    process.stdout.write("PASS: Chrome covered WASM import/export, invalid-import safety, keyboard Tab/Space editing and undo/redo, add/edit/style/move, autosave/restore, pointer drag/resize, page bounds, template creation, actual 2× PNG dimensions and pixel content for both MVP templates, and one-page 300 × 125 mm PDF geometry.\\n");
+    process.stdout.write("PASS: Chrome covered TypeScript-only static import/export, invalid-import safety, keyboard Tab/Space editing and undo/redo, add/edit/style/move, autosave/restore, pointer drag/resize, page bounds, template creation, actual 2× PNG dimensions and pixel content for both MVP templates, and one-page 300 × 125 mm PDF geometry.\\n");
   } finally {
     cdp?.close();
     stopProcess(browser);

@@ -35,7 +35,7 @@ async function waitForServer(child) {
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
       const output = child.output();
-      throw new Error(`Nuxt preview exited early: ${output.stdout.slice(-2000)} ${output.stderr.slice(-3000)}`);
+      throw new Error(`Static preview exited early: ${output.stdout.slice(-2000)} ${output.stderr.slice(-3000)}`);
     }
     try {
       const response = await fetch(baseUrl);
@@ -43,7 +43,7 @@ async function waitForServer(child) {
     } catch {}
     await delay(250);
   }
-  throw new Error("Nuxt preview did not become ready");
+  throw new Error("Static preview did not become ready");
 }
 
 function stop(child) {
@@ -59,12 +59,135 @@ function stop(child) {
   }
 }
 
+async function watchPolicy(context){
+ await context.addInitScript(()=>{
+  window.__dpPolicyViolations=[];
+  window.__dpPolicyOverflow=false;
+  function resourceClass(value){
+   if(['inline','eval','wasm-eval','trusted-types-policy','trusted-types-sink',''].includes(value))return value||'empty';
+   try{
+    const u=new URL(value,location.href);
+    if(u.protocol==='data:'||u.protocol==='blob:')return u.protocol;
+    if(u.origin!==location.origin)return 'external:'+u.protocol;
+    // No query, fragment, credentials, input or source snippets are recorded.
+    return /^[A-Za-z0-9_./-]{1,240}$/.test(u.pathname)?'same-origin:'+u.pathname:'same-origin:other-path';
+   }catch{return 'unknown';}
+  }
+  document.addEventListener('securitypolicyviolation',e=>{
+   if(window.__dpPolicyViolations.length>=64){window.__dpPolicyOverflow=true;return;}
+   const directive=v=>typeof v==='string'&&/^[a-z-]{1,64}$/.test(v)?v:'unknown';
+   window.__dpPolicyViolations.push({
+    effective:directive(e.effectiveDirective),violated:directive(e.violatedDirective),
+    blocked:resourceClass(e.blockedURI),source:resourceClass(e.sourceFile),
+    line:Number.isSafeInteger(e.lineNumber)?e.lineNumber:0,
+    column:Number.isSafeInteger(e.columnNumber)?e.columnNumber:0,
+    disposition:e.disposition==='enforce'?'enforce':'other',
+    status:Number.isSafeInteger(e.statusCode)?e.statusCode:0
+   });
+  });
+ });
+}
+async function assertPolicyClean(page,browserName,stage){
+ const evidence=await page.evaluate(()=>({violations:window.__dpPolicyViolations??null,overflow:window.__dpPolicyOverflow??true,
+  prefetchCount:document.querySelectorAll('link[rel~="prefetch"]').length,
+  links:Array.from(document.querySelectorAll('link')).slice(0,64).map(l=>({
+   rel:/^[a-z -]{1,64}$/i.test(l.rel)?l.rel:'other',
+   as:/^[a-z-]{1,32}$/i.test(l.as)?l.as:'other',
+   path:(()=>{try{const u=new URL(l.href,location.href);return u.origin===location.origin&&/^[A-Za-z0-9_./-]{1,240}$/.test(u.pathname)?u.pathname:'nonlocal-or-other';}catch{return 'invalid';}})()
+  }))
+ }));
+ if(!Array.isArray(evidence.violations)||evidence.overflow||evidence.violations.length||evidence.prefetchCount!==0){
+  process.stderr.write('CSP_POSITIVE_FAILURE '+JSON.stringify({browser:browserName,stage,...evidence})+'\n');
+  throw Error('Unexpected CSP violation or missing observer');
+ }
+}
+async function verifyPolicy(browserName,browser){
+ const context=await browser.newContext({serviceWorkers:'block'});
+ try{
+  await watchPolicy(context);
+  let attempted=0;
+  await context.route('https://example.invalid/**',route=>{attempted++;return route.abort();});
+  const page=await context.newPage();
+  const response=await page.goto(baseUrl,{waitUntil:'networkidle'});
+  const headers=await response.allHeaders();
+  if(!headers['content-security-policy']?.includes("script-src-attr 'none'")||headers['x-content-type-options']!=='nosniff')throw Error('Missing enforced security headers');
+  await page.locator('.design-page').waitFor();
+  await assertPolicyClean(page,browserName,'initial-policy-page');
+  const result=await page.evaluate(async()=>{
+   window.__dpUnexpectedInline=false;
+   const script=document.createElement('script');
+   script.textContent='window.__dpUnexpectedInline=true';
+   document.head.append(script);
+   let rejected=false;try{await fetch('https://example.invalid/dp-csp-negative');}catch{rejected=true;}
+   return {inline:window.__dpUnexpectedInline,rejected};
+  });
+  await page.waitForFunction(()=>window.__dpPolicyViolations.some(d=>d.effective.startsWith('script-src')&&d.blocked==='inline')&&window.__dpPolicyViolations.some(d=>d.effective==='connect-src'&&d.blocked==='external:https:'));
+  if(result.inline||!result.rejected||attempted!==0)throw Error('CSP negative probe failed');
+  process.stdout.write('PASS: '+browserName+' enforced CSP rejects unapproved inline script and external fetch\n');
+ }finally{await context.close();}
+}
+// Real shared-origin browser tabs, no synthetic storage events.
+async function verifyLocalStoragePrivacy(browserName,browser){
+ const context=await browser.newContext({serviceWorkers:'block'});
+ const key='design-platform:document:v1';
+ const pref='design-platform:autosave-consent:v1';
+ try{
+  await watchPolicy(context);
+  const first=await context.newPage();
+  await first.goto(baseUrl,{waitUntil:'networkidle'});
+  await first.locator('#enable-local-autosave').waitFor({state:'visible'});
+  const add=async(page)=>{
+   const before=await page.locator('.design-element').count();
+   await page.getByRole('button',{name:/Add rectangle/}).click();
+   await page.waitForFunction(n=>document.querySelectorAll('.design-element').length===n+1,before);
+  };
+  const read=page=>page.evaluate(k=>localStorage.getItem(k),key);
+  await add(first);
+  await first.waitForTimeout(700);
+  if(await read(first)!==null)throw Error(browserName+': fresh opt-out wrote document');
+  await first.locator('#enable-local-autosave').click();
+  await first.locator('#pause-local-autosave').waitFor({state:'visible'});
+  await add(first);
+  await first.waitForFunction(k=>localStorage.getItem(k)!==null,key);
+  const saved=await read(first);
+  const second=await context.newPage();
+  await second.goto(baseUrl,{waitUntil:'networkidle'});
+  await second.locator('#pause-local-autosave').waitFor({state:'visible'});
+  await second.locator('#pause-local-autosave').click();
+  await first.locator('#enable-local-autosave').waitFor({state:'visible'});
+  await add(first);
+  await first.waitForTimeout(700);
+  if(await read(first)!==saved)throw Error(browserName+': revoked tab overwrote saved data');
+  const count=await first.locator('.design-element').count();
+  await second.locator('#delete-local-design').click();
+  await first.waitForFunction(k=>localStorage.getItem(k)===null,key);
+  if(await first.locator('.design-element').count()!==count)throw Error(browserName+': deleting saved bytes changed live canvas');
+  await add(first);
+  await first.waitForTimeout(700);
+  if(await read(first)!==null)throw Error(browserName+': deleted document recreated by disabled tab');
+  if(await first.evaluate(k=>localStorage.getItem(k),pref)!=='disabled')throw Error(browserName+': disabled preference missing');
+  await first.reload({waitUntil:'networkidle'});
+  await first.locator('#enable-local-autosave').waitFor({state:'visible'});
+  if(await read(first)!==null)throw Error(browserName+': deleted bytes returned after reload');
+  await assertPolicyClean(first,browserName,'privacy-reload');
+  await assertPolicyClean(second,browserName,'privacy-second-tab');
+  process.stdout.write('PASS: '+browserName+' fresh default-off, actual two-tab revocation, key deletion and disabled reload\n');
+ }finally{await context.close();}
+}
+
 async function verifyExport(browserName, browser, template, expectedWidth, expectedHeight) {
   const context = await browser.newContext({ acceptDownloads: true });
   try {
+    await watchPolicy(context);
     const page = await context.newPage();
+    const external = [];
+    page.on("request", request => {
+      const url = new URL(request.url());
+      if (["http:", "https:"].includes(url.protocol) && url.origin !== baseUrl) external.push(url.origin);
+    });
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.locator(".design-page").waitFor();
+    await assertPolicyClean(page,browserName,template+'-before-reload');
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: "networkidle" });
 
@@ -106,6 +229,8 @@ async function verifyExport(browserName, browser, template, expectedWidth, expec
       const messages = await page.evaluate(() => window.__exportStatusMessages || []);
       throw new Error(`${browserName} ${template} export announcement missing: ${JSON.stringify(messages.slice(-10))}; ${error.message}`);
     });
+    if (external.length) throw new Error(`${browserName} ${template}: external HTTP requests observed`);
+    await assertPolicyClean(page,browserName,template+'-export');
     process.stdout.write(`PASS: ${browserName} ${template} PNG ${width}×${height} (${png.length} bytes)\n`);
   } finally {
     await context.close();
@@ -116,6 +241,7 @@ async function verifyExport(browserName, browser, template, expectedWidth, expec
 async function verifyMultilingual(browserName, browser) {
   const context = await browser.newContext({ acceptDownloads: true });
   try {
+    await watchPolicy(context);
     const page = await context.newPage();
     const external = [];
     page.on("request", request => {
@@ -134,6 +260,8 @@ async function verifyMultilingual(browserName, browser) {
       new MutationObserver(() => window.__multilingualStatuses.push(region.textContent || ""))
         .observe(region, { subtree: true, childList: true, characterData: true });
     });
+    await page.locator("#enable-local-autosave").click();
+    await page.locator("#pause-local-autosave").waitFor({state:"visible"});
     await page.getByLabel("Import design JSON file").setInputFiles({
       name: "document-v8-multilingual.json", mimeType: "application/json", buffer: Buffer.from(fixture),
     });
@@ -142,7 +270,7 @@ async function verifyMultilingual(browserName, browser) {
       return saved?.schema_version === 8 && saved.elements.length === doc.elements.length &&
         doc.elements.every(e => saved.elements.find(s => s.id === e.id)?.kind.text === e.kind.text);
     }, expected);
-    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("imported and validated with WebAssembly")));
+    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("imported with TypeScript fallback validation")));
     for (const item of expected.elements) {
       // Selected text elements also contain an aria-hidden resize-handle span.
       // Scope to the canvas and exclude the handle without hiding duplicate text nodes.
@@ -156,7 +284,7 @@ async function verifyMultilingual(browserName, browser) {
     const jsonPromise = page.waitForEvent("download", { timeout: 30_000 });
     await page.getByRole("button", { name: "Download JSON" }).click();
     const jsonPath = await (await jsonPromise).path();
-    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("validated with WebAssembly and downloaded")));
+    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("downloaded using TypeScript fallback validation")));
     if (!jsonPath) throw new Error("Missing multilingual JSON download");
     const exported = JSON.parse(await readFile(jsonPath, "utf8"));
     if (exported.schema_version !== 8 || expected.elements.some(e =>
@@ -196,6 +324,7 @@ async function verifyMultilingual(browserName, browser) {
     if (ink.some(row => row.pixels < 50) || external.length) {
       throw new Error(`${browserName}: missing rendered ink or external requests: ${JSON.stringify({ ink, external })}`);
     }
+    await assertPolicyClean(page,browserName,'multilingual-export');
     process.stdout.write(`PASS: ${browserName} multilingual v8 text/style/layout roundtrip, 1600×1200 PNG ink and local requests only: ${JSON.stringify(ink)}\n`);
   } finally {
     await context.close();
@@ -203,9 +332,8 @@ async function verifyMultilingual(browserName, browser) {
 }
 
 async function main() {
-  // Use the package build lifecycle so the prebuild hook generates the
-  // Rust/WASM adapter before Nuxt resolves its browser-only module import.
-  const build = start("pnpm", ["run", "build"]);
+  // Diagnostic only: bypass the existing native build lifecycle deliberately.
+  const build = start("pnpm", ["run", "build:static:diagnostic"]);
   await new Promise((resolveExit, rejectExit) => {
     build.once("error", rejectExit);
     build.once("close", code => {
@@ -216,7 +344,7 @@ async function main() {
       ));
     });
   });
-  const preview = start("pnpm", ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`]);
+  const preview = start("node", ["scripts/native-free-static-server.mjs", String(port)]);
   try {
     await waitForServer(preview);
     for (const [name, type] of browsers) {
@@ -224,6 +352,8 @@ async function main() {
       // each template so localStorage and page state cannot leak between cases.
       const browser = await type.launch({ headless: true });
       try {
+        await verifyPolicy(name,browser);
+        await verifyLocalStoragePrivacy(name,browser);
         await verifyExport(name, browser, "shop-banner-landscape", 2400, 1000);
         await verifyExport(name, browser, "exam-paper-a4", 1588, 2246);
         await verifyMultilingual(name, browser);

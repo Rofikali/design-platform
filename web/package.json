@@ -17,7 +17,8 @@
     "prebuild": "pnpm run build:wasm",
     "pretypecheck": "pnpm run build:wasm",
     "pretest": "pnpm run build:wasm",
-    "test:export-cross-browser": "node scripts/export-cross-browser.mjs"
+    "test:export-cross-browser": "node scripts/export-cross-browser.mjs",
+    "build:static:diagnostic": "node scripts/native-free-static-profile.mjs"
   },
   "dependencies": {
     "nuxt": "4.7.1",

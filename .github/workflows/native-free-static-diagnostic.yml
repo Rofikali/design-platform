@@ -1,0 +1,88 @@
+name: Native-free static reconciliation diagnostic
+on:
+  push:
+    branches: [diagnostics/native-free-static-reconcile-20261208]
+permissions:
+  contents: read
+jobs:
+  static-ts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Check diagnostic scripts before dependency resolution
+        run: |
+          node --check scripts/native-free-static-evidence.mjs
+          node --check scripts/native-free-dependency-experiment.mjs
+          node --check scripts/native-free-minimatch-probe.mjs
+          node --check scripts/native-free-static-profile.mjs
+          node --check scripts/native-free-static-csp.mjs
+          node --check scripts/native-free-static-server.mjs
+          node --check scripts/export-cross-browser.mjs
+          node --test scripts/native-free-static-evidence.check.mjs scripts/native-free-dependency-experiment.check.mjs scripts/native-free-static-csp.check.mjs scripts/native-free-static-profile.check.mjs
+      - name: Install exact package manager
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund pnpm@10.11.0
+          echo "$RUNNER_TEMP/pnpm-tool/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Frozen install without lifecycle scripts
+        run: |
+          test "$(pnpm --version)" = 10.11.0
+          test ! -e generated/design-wasm
+          pnpm install --frozen-lockfile --ignore-scripts
+          test ! -e generated/design-wasm
+      - name: Verify baseline parent factory compatibility
+        run: node scripts/native-free-minimatch-probe.mjs 10.2.6
+      - name: Prepare isolated dependency remediation candidate
+        run: |
+          node scripts/native-free-dependency-experiment.mjs
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+          pnpm install --frozen-lockfile --ignore-scripts
+          test ! -e generated/design-wasm
+          sha256sum package.json pnpm-lock.yaml
+          echo "DP_STATIC_RECONCILE_LOCK=$(sha256sum pnpm-lock.yaml | cut -d ' ' -f 1)" >> "$GITHUB_ENV"
+          node scripts/native-free-minimatch-probe.mjs 11.0.10
+      - name: Actual TypeScript checks
+        run: |
+          pnpm exec nuxt typecheck
+          pnpm exec vitest run
+      - name: Install browser for real static editor regression
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Static generation and full adapted editor regression
+        run: |
+          export CHROME_BIN="$(node --input-type=module -e "import { chromium } from 'playwright'; console.log(chromium.executablePath())")"
+          test -x "$CHROME_BIN"
+          node scripts/editor-browser-smoke.mjs
+          test -f .output/public/index.html
+          test ! -e generated/design-wasm
+          if find .output/public -type f -name '*design_wasm*' -print -quit | grep -q .; then exit 1; fi
+          echo 'NATIVE_FREE_STATIC_DIAGNOSTIC passed; no generated design WASM or native compilation invoked; no release authority.'
+      - name: Cross-browser static export and multilingual roundtrip
+        run: |
+          node scripts/export-cross-browser.mjs
+          test ! -e generated/design-wasm
+          if find .output/public -type f -name '*design_wasm*' -print -quit | grep -q .; then exit 1; fi
+          echo 'NATIVE_FREE_CROSS_BROWSER passed; TypeScript-only profile; no release authority.'
+      - name: Verify exact static artifact and dependency evidence
+        run: |
+          node scripts/native-free-static-evidence.mjs
+      - name: Generate detached candidate security headers
+        run: node scripts/native-free-static-csp.mjs "$RUNNER_TEMP/native-free-candidate-headers.txt"
+      - name: Retain generated candidate configuration for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-free-reconciled-dependency-candidate
+          path: |
+            web/package.json
+            web/pnpm-lock.yaml
+            ${{ runner.temp }}/native-free-candidate-headers.txt
+          retention-days: 3
+          if-no-files-found: error
