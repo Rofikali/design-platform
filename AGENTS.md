@@ -287,3 +287,5 @@ Before a release:
 ## 12. How to work with the owner
 
 Explain in easy English, but retain correct professional terminology. Teach the reasoning: what we are doing, why, alternatives, trade-offs, risks, tests, and business impact. Keep the owner informed with concrete evidence and live links. Do not overwhelm one milestone with the entire future roadmap. Deliver the next smallest valuable increment, then verify it.
+
+> Dependency maintenance policy (2026-12-08, proposed): GitHub Dependabot npm updates limited to `web/package.json` and `web/pnpm-lock.yaml` may pass the feature identity gate without consuming a product feature slot. All security, compatibility, CI and merge requirements remain mandatory. See issue #118; no release authorization.
