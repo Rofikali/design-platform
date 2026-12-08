@@ -11,3 +11,8 @@ Candidate only, not publication authority. Governance #198 merged at de70388e7d0
 - Unknown profile, lock drift and unexpected generated WASM fail closed. Native dependency/toolchain binaries may still be present; native-free refers to project's C/Rust compilation, not the OS/browser. TypeScript validation parity requires actual tests, not a claim of equivalence.
 - No provider config, credentials, production deployment, or paid services. Rollback by reverting bounded change and preserving existing native profile; never erase user data. Review full PR diff and current main before opening, register actual PR number and regenerate seven docs; exact-head/integrated verification required.
 
+
+
+## Profile-aware multilingual regression correction
+
+Exact head 383f8ae9a0edc9730c4f8a9a58b08d947fd93a7b: all seven legacy jobs passed (runs 48025938310, 48025938129, 48025938159, 48025938231). Static run 48025938149/job 147338474064 passed six Node guard tests, 287 application tests, full Chromium TypeScript editor regression, two Chromium PNG exports (2400x1000 and 1588x2246, reference comparisons zero differing pixels); multilingual import test timed out at line 147 after saved v8 text matched because it still required legacy WASM status. Firefox/WebKit static and final audit evidence not reached. Correct both multilingual import/export expected status assertions using explicit test mode, preserve exact legacy expectations, retain saved-content/DOM/JSON/PNG/ink/network assertions, add bounded fixture status diagnostics. New exact-head CI pending.
