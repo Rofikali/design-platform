@@ -1,4 +1,4 @@
-name: Design Platform static assets feasibility
+name: Design Platform supported Node runtime feasibility
 on:
   push:
     branches: ['diagnostics/dp-sec-185-tar-20261208']
@@ -8,76 +8,59 @@ concurrency:
   group: dp-sec-185-experiment
   cancel-in-progress: true
 jobs:
-  static-smoke:
+  runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: web
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: '524548cb8e669a16ab90d7b9f73287b18b05ee28'
+          ref: '89c108543b84eb54ef89f13220620d1982491cbc'
           persist-credentials: false
+      - name: Resolve supported Node 22 LTS patch from official release index
+        id: node
+        run: |
+          curl --fail --silent --show-error --location https://nodejs.org/dist/index.json -o /tmp/node-index.json
+          python3 - <<'PY'
+          import json, os, re
+          data=json.load(open('/tmp/node-index.json'))
+          versions=[x for x in data if x.get('lts') and re.fullmatch(r'v22\.\d+\.\d+',x['version'])]
+          selected=max(versions,key=lambda x:tuple(map(int,x['version'][1:].split('.'))))
+          version=selected['version'][1:]
+          assert tuple(map(int,version.split('.'))) >= (22,22,0)
+          print('Selected official Node LTS:',version,selected['date'],selected['lts'])
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('version='+version+'\n')
+          PY
       - uses: actions/setup-node@v7
         with:
-          node-version: '22.14.0'
+          node-version: ${{ steps.node.outputs.version }}
       - uses: pnpm/action-setup@v6
         with:
           version: 10.11.0
           run_install: false
+      - name: Verify official Docker image tag exists
+        env:
+          NODE_VERSION: ${{ steps.node.outputs.version }}
+        run: docker buildx imagetools inspect "node:${NODE_VERSION}-bookworm-slim"
       - uses: jetli/wasm-pack-action@v0.4.0
         with:
           version: 'v0.15.0'
-      - name: Generate browser-local static candidate
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+      - name: Verify frozen install and existing frontend
+        working-directory: web
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
         run: |
           git rev-parse HEAD
-          pnpm install --frozen-lockfile
+          node --version
+          pnpm --version
+          pnpm install --frozen-lockfile --config.engine-strict=true
+          pnpm audit --prod --audit-level high
           pnpm run build:wasm
+          pnpm exec nuxt typecheck
+          pnpm exec vitest run
+          pnpm run test:wasm-browser
+          pnpm run test:editor-browser
           pnpm exec nuxt generate
-      - name: Verify static artifact boundaries
-        run: |
           test -s .output/public/index.html
-          python3 - <<'PY'
-          from pathlib import Path
-          files=[p for p in Path('.output/public').rglob('*') if p.is_file()]
-          assert 0 < len(files) <= 20000, len(files)
-          assert all(not p.is_symlink() and p.stat().st_size <= 25*1024*1024 for p in files)
-          wasm=[p for p in files if p.suffix=='.wasm']
-          assert wasm and all(p.read_bytes()[:4]==b'\x00asm' for p in wasm), wasm
-          print('Static file count:',len(files),'bytes:',sum(p.stat().st_size for p in files),'maximum file bytes:',max(p.stat().st_size for p in files),'WASM files:',len(wasm))
-          PY
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Test editor from static files only
-        run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory .output/public >/tmp/dp-static.log 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi; sleep 1; done
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import { readFile } from 'node:fs/promises';
-          import { chromium } from 'playwright';
-          const browser=await chromium.launch({headless:true});
-          try {
-            const context=await browser.newContext({acceptDownloads:true});
-            const page=await context.newPage();
-            const external=[],errors=[];
-            page.on('request',r=>{const u=new URL(r.url());if(['http:','https:'].includes(u.protocol)&&u.origin!=='http://127.0.0.1:8765')external.push(r.url());});
-            page.on('pageerror',e=>errors.push(e.message));
-            await page.goto('http://127.0.0.1:8765/');
-            await page.waitForFunction(()=>Boolean(document.querySelector('#__nuxt')?.__vue_app__));
-            await page.getByRole('heading',{name:'Make a design'}).waitFor();
-            await page.getByRole('button',{name:'Add rectangle'}).click();
-            const [json]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download JSON'}).click()]);
-            const doc=JSON.parse(await readFile(await json.path(),'utf8'));
-            assert.ok(doc.elements.some(e=>e.kind.type==='rect'));
-            const [png]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download PNG'}).click()]);
-            const bytes=await readFile(await png.path());
-            assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-            assert.deepEqual(external,[]);
-            assert.deepEqual(errors,[]);
-            console.log('PASS static-only editor mount, rectangle, JSON and PNG export, no external HTTP requests');
-          } finally {await browser.close();}
-          NODE
+          git diff --exit-code -- package.json pnpm-lock.yaml ../Cargo.lock
