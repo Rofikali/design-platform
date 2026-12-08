@@ -1940,7 +1940,7 @@ async function main() {
     }
     await cdp.send("Emulation.setEmulatedMedia", { media: "screen" });
 
-    process.stdout.write(`PASS: Chrome covered ${staticProfile ? "static TypeScript" : "legacy WASM"} import/export, invalid-import safety, keyboard Tab/Space editing and undo/redo, add/edit/style/move, autosave/restore, pointer drag/resize, page bounds, template creation, actual 2× PNG dimensions and pixel content for both MVP templates, and one-page 300 × 125 mm PDF geometry.\\n");
+    process.stdout.write(`PASS: Chrome covered ${staticProfile ? "static TypeScript" : "legacy WASM"} import/export, invalid-import safety, keyboard Tab/Space editing and undo/redo, add/edit/style/move, autosave/restore, pointer drag/resize, page bounds, template creation, actual 2× PNG dimensions and pixel content for both MVP templates, and one-page 300 × 125 mm PDF geometry.\\n`);
   } finally {
     cdp?.close();
     stopProcess(browser);
