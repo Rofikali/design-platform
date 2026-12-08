@@ -30,7 +30,8 @@ jobs:
         run: |
           node --check scripts/editor-browser-smoke.mjs
           node --check scripts/export-cross-browser.mjs
-          node --test scripts/build-profile.check.mjs scripts/native-free-static-evidence.check.mjs
+          node --check scripts/native-free-static-csp.mjs
+          node --test scripts/build-profile.check.mjs scripts/native-free-static-evidence.check.mjs scripts/native-free-static-csp.check.mjs
           node scripts/minimatch-parent-probe.mjs 11.0.10
       - name: TypeScript validation and tests
         env:
@@ -47,3 +48,12 @@ jobs:
         run: node scripts/export-cross-browser.mjs --static
       - name: Static artifact and fresh dependency evidence
         run: node scripts/native-free-static-evidence.mjs
+      - name: Generate detached candidate security headers
+        run: node scripts/native-free-static-csp.mjs "$RUNNER_TEMP/native-free-candidate-headers.txt"
+      - name: Retain candidate security headers for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: static-candidate-security-headers
+          path: ${{ runner.temp }}/native-free-candidate-headers.txt
+          retention-days: 3
+          if-no-files-found: error
