@@ -1,10 +1,11 @@
 {
   "schema_version": 1,
   "repository": "Rofikali/design-platform",
-  "snapshot_date": "2026-12-03",
+  "snapshot_date": "2026-12-08",
   "reference_main_sha": "5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e",
-  "now_id": "DP-M3-VECTOR-01",
+  "now_id": "DP-SEC-185-01",
   "next_ids": [
+    "DP-M3-VECTOR-01",
     "DP-M3-PRECISION-01",
     "DP-SEC-01",
     "DP-M1-ACC-02",
@@ -236,8 +237,8 @@
       "id": "DP-M3-VECTOR-01",
       "feature_id": "DP-M3-VECTOR",
       "title": "Bounded vector shape library",
-      "status": "READY",
-      "summary": "Prepare bounded typed-vector shape contract, schema migration, Rust/WASM validation, history, keyboard and PNG/print parity; inspect current implementation first. No unsafe SVG; no product implementation or release claim."
+      "status": "PLANNED",
+      "summary": "Bounded typed-vector specification prepared. Implement after security remediation and main verification; preserve legacy schemas, geometry, history, accessibility and export parity."
     },
     {
       "id": "DP-M3-PRECISION-01",
@@ -315,12 +316,21 @@
       "title": "User research product support and finance validation",
       "status": "PLANNED",
       "summary": "Interview teachers and shops, measure first useful export, failures and repeat use; evaluate support costs, licensing and privacy before optional paid/cloud offering."
+    },
+    {
+      "id": "DP-SEC-185-01",
+      "feature_id": "DP-SEC-185",
+      "title": "Remediate tar and cross-spawn strict audit failures",
+      "status": "CI_PENDING",
+      "pr": 182,
+      "issue": 185,
+      "summary": "Isolated run 47987410302 passed strict audit, frozen install, 287 frontend tests and three-browser exports. Integrate exact generated dependency files in #182, with all protected checks required; no release clearance."
     }
   ],
   "feature_delivery": {
     "policy_start": "2026-11-21",
     "max_prs_per_feature": 5,
-    "active_feature_id": "DP-M3-VECTOR",
+    "active_feature_id": "DP-SEC-185",
     "features": [
       {
         "id": "DP-M2-TABLE",
@@ -386,9 +396,9 @@
       {
         "id": "DP-M3-VECTOR",
         "title": "Bounded vector shape library",
-        "state": "ACTIVE",
+        "state": "PLANNED",
         "prs": [],
-        "notes": "Next independent feature selected after typography closure. Prepare bounded typed-shape specification and dependency/acceptance review first. No implementation or PR count yet; preserve schema and existing security/manual gates."
+        "notes": "Specification prepared; preempted by independently tracked P0 security issue #185. Zero feature PRs opened; promote after required remediation and main evidence."
       },
       {
         "id": "DP-M3-PRECISION",
@@ -466,6 +476,15 @@
         "state": "PLANNED",
         "prs": [],
         "notes": "Candidate only; NOT STARTED, 0/5 opened feature PRs. Requires closure of current ACTIVE image feature, scoped acceptance, documented dependencies and live GitHub/owner review. See docs/product/advanced-feature-roadmap.md and docs/engineering/advanced-feature-acceptance.md."
+      },
+      {
+        "id": "DP-SEC-185",
+        "title": "Strict production dependency audit remediation",
+        "state": "ACTIVE",
+        "prs": [
+          182
+        ],
+        "notes": "Existing #182 explicitly re-scoped to the independently tracked security lane, not governance-exempt. Exact CI-generated Nuxt 4.7.1/cross-spawn 7.1.2/tar 8.0.2 candidate passed isolated run 47987410302. Protected PR and integrated main verification still required."
       }
     ]
   }

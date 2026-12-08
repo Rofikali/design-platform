@@ -14,3 +14,8 @@ PR #178 closed merged at 5ff1cd427a0d9126d5f9e0c1c6c51d07d1d5795e; final exact-h
 ## 2026-12-08 live checkpoint
 
 #182 governance check passed but strict audit failed; #185 tracks remediation. #180/#183/#184 failed feature-ID validation; #183/#184 also failed audit. #184 has cross-spawn 7.1.2 but tar 7.5.24 remains vulnerable in its observed audit. See the [security runbook](../security/dp-sec-185-remediation.md) and [vector specification](../product/vector-shape-specification.md). The active main ruleset requires zero approvals, resolved review threads, up-to-date base and five named checks. Do not merge on a historical success or a diagnostic workflow. No new recurring task, spending, release or product code.
+
+## 2026-12-08 security integration
+
+**2026-12-08 — active security lane:** P0 [issue #185](https://github.com/Rofikali/design-platform/issues/185) preempts vector implementation. Existing [PR #182](https://github.com/Rofikali/design-platform/pull/182) is explicitly re-scoped to `DP-SEC-185` (not governance-exempt), retaining prior governance work and the actual PR number. [Diagnostic run 47987410302](https://github.com/Rofikali/design-platform/actions/runs/47987410302) passed strict audit, frozen install, 287 unit tests and three-browser exports; protected PR and integrated main gates remain mandatory. The generated NOW block supersedes all older checkpoints.
+No required workflow YAML or application source change; exact tested Nuxt dependency manifest and lock are included. Earlier governance-only scope descriptions are historical. No vector implementation, new native code, deployment or release authorization.

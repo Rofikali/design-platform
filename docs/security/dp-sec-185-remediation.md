@@ -1,6 +1,6 @@
 # DP-SEC-185 — strict dependency audit remediation
 
-Status: OPEN / experimental resolution in progress, 2026-12-08. No security clearance, product change or deployment.
+Status: OPEN / diagnostic compatibility passed; protected PR integration pending, 2026-12-08. No security clearance, product change or deployment.
 
 ## Evidence and dependency paths
 
@@ -12,14 +12,20 @@ Status: OPEN / experimental resolution in progress, 2026-12-08. No security clea
 
 ## Isolated experiment and recovery
 
-[Diagnostic branch](https://github.com/Rofikali/design-platform/tree/diagnostics/dp-sec-185-tar-20261208) is based on the exact #184 head, not main. [Run 47987037198](https://github.com/Rofikali/design-platform/actions/runs/47987037198) inspects registry constraints, experiments with a scoped node-pre-gyp>tar 8.0.2 override, regenerates the lock with pinned pnpm and disabled lifecycle scripts, runs strict production audit and uploads candidate manifests for review. It uses read-only contents permissions, a branch-only push trigger, ten-minute timeout and three-day artifact retention. Do not merge the diagnostic workflow or branch. The major override may break the parent package API; the experiment is not a compatibility test and cannot authorize merging. Prefer a compatible upstream parent upgrade if available.
+[Diagnostic branch](https://github.com/Rofikali/design-platform/tree/diagnostics/dp-sec-185-tar-20261208) is based on the exact #184 head, not main. [Run 47987037198](https://github.com/Rofikali/design-platform/actions/runs/47987037198) inspects registry constraints, experiments with a scoped node-pre-gyp>tar 8.0.2 override, regenerates the lock with pinned pnpm and disabled lifecycle scripts, runs strict production audit and uploads candidate manifests for review. The first run used read-only contents permissions, a branch-only push trigger, ten-minute timeout and three-day artifact retention; the subsequent compatibility run extends the timeout to 35 minutes. Do not merge the diagnostic workflow or branch. The major override is outside the parent's declared range; the first audit experiment alone cannot authorize merging. Prefer a compatible upstream parent upgrade if available.
 
 ## Acceptance and ordering
 
 1. Record registry dependencies/engines, audit report, lock diff and candidate SHA; verify no unintended packages or integrity changes. Check all high/critical advisories including any newly returned.
 2. Prefer a compatible upstream Nuxt/transitive upgrade. Only if justified, evaluate narrowly scoped override and parent API changes; test dependency install with frozen candidate lock. No hand-edited integrity or audit exceptions.
-3. Integrate a validated manifest/lockfile candidate into a correctly governed remediation PR. Do not merge #184 just because some checks passed, and do not put manifests into #182's governance exemption. Resolve the governance/security sequencing explicitly without bypassing main protections.
+3. Integrate a validated manifest/lockfile candidate into a correctly governed remediation PR. Do not merge #184 just because some checks passed, and do not put manifests into a governance exemption. Existing #182 is now explicitly re-scoped and registered under DP-SEC-185, so the same protected PR can fix the circular security/governance dependency without duplicate PRs or exemptions.
 4. Re-run strict production JS and Rust audits, typecheck, Vitest, actual WASM/editor browser, cross-browser export, devcontainer and production Docker build. Review exact head and integration main before marking fixed.
 5. Retain manual accessibility #82, physical print #85 and release authorization. No paid infrastructure.
 
-Local environment check: Node v22.16.0 present; pnpm unavailable and DNS to GitHub/npm registry failed. No local dependency installation or build was run. Hosted experiment is an independent diagnostic, not local proof.
+No local build was run in this continuation; hosted diagnostics are not protected PR/main proof.
+
+## Verified compatibility and candidate integration (2026-12-08)
+
+[Run 47987410302](https://github.com/Rofikali/design-platform/actions/runs/47987410302) completed successfully: strict production audit reports 2 low, 5 moderate, zero high/critical; frozen install, actual parent tar API resolution, WASM build, typecheck, 26 test files / 287 tests, WASM smoke, real editor import/export and three-browser export all passed. Registry reports latest node-pre-gyp 2.0.3 declares tar ^7.4.0; tar 8.0.2 requires Node >=22. The tested parent-scoped override is an explicit compatibility risk until upstream supports tar 8; remove it only after a verified compatible upstream fix, not by weakening audit. Existing CI/Docker use Node 22.14.0. Parent API probe and application tests do not exhaust every native package extraction path.
+
+Candidate files reconstructed by applying the CI-logged generated diff to exact #184 source, matching the logged old/new Git blob identifiers; full resulting blob IDs: package.json `8dae53e934b657c8928c47944afc852147a77b4c`, lock `e1a2080dec924a318deae8e5697974907576e4d7`. No fabricated integrity strings or hand-resolved dependency versions. See [artifact](https://github.com/Rofikali/design-platform/actions/runs/47987410302/artifacts/16134952932). The diagnostic workflow is excluded from #182. Candidate changes are limited to web manifests/lock in addition to the existing governance work. Keep #184 open until #182 merges and exact main includes its Nuxt update; then reconcile as superseded if applicable. Keep #118 and manual release gates open until independently verified.

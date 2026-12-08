@@ -1,6 +1,6 @@
 # DP-M3-VECTOR-01 — bounded vector shape library
 
-Status: PROPOSED specification (2026-12-08). Canonical feature identity DP-M3-VECTOR; #182 selects it after typography PARTIAL. No implementation, new schema activation or release authorized by this document. Security #185 and #182 integration remain unresolved.
+Status: PROPOSED specification (2026-12-08). Canonical feature identity DP-M3-VECTOR; initially selected after typography PARTIAL, now planned behind P0 security #185. No implementation, new schema activation or release authorized by this document. Security #185 and #182 integration remain unresolved.
 
 ## User outcome and scope
 
@@ -31,4 +31,4 @@ Candidate shape kinds: ellipse, triangle, rounded_rect, line, arrow, star, regul
 
 ## Delivery and rollback
 
-Use stable feature ID, current five-PR cap and generated ledger, register actual feature PR number. First implementation is a bounded ellipse/triangle/rounded-rectangle vertical slice, with explicit non-goals and evidence. Do not start product PR before lane transition and remediation sequencing is reconciled. Revert unmerged code as needed; after schema activation do not abandon saved v9 documents without a non-destructive migration/rollback plan. This proposed specification may change after measured evidence, not after arbitrary renaming.
+Use stable feature ID, current five-PR cap and generated ledger, register actual feature PR number. First implementation is a bounded ellipse/triangle/rounded-rectangle vertical slice, with explicit non-goals and evidence. Do not start product PR before protected security PR and integrated main evidence are reconciled. Revert unmerged code as needed; after schema activation do not abandon saved v9 documents without a non-destructive migration/rollback plan. This proposed specification may change after measured evidence, not after arbitrary renaming.
