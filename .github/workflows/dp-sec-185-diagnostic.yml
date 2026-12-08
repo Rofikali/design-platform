@@ -10,7 +10,7 @@ concurrency:
 jobs:
   resolve:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: web
@@ -50,3 +50,40 @@ jobs:
             web/pnpm-lock.yaml
           retention-days: 3
           if-no-files-found: error
+      - name: Record exact generated manifest and lockfile delta
+        run: |
+          sha256sum package.json pnpm-lock.yaml
+          git diff --no-ext-diff -- package.json pnpm-lock.yaml
+      - name: Install resolved dependency candidate
+        run: pnpm install --frozen-lockfile
+      - name: Verify native package tar API and actual dependency resolution
+        run: |
+          pnpm why tar
+          pnpm why cross-spawn
+          node --input-type=module -e 'import {createRequire} from "node:module"; import {readdirSync} from "node:fs"; import {resolve} from "node:path"; const store=resolve("node_modules/.pnpm"); const parents=readdirSync(store).filter(n=>n.startsWith("@mapbox+node-pre-gyp@")); if(!parents.length) throw Error("Missing node-pre-gyp"); for(const p of parents){const req=createRequire(resolve(store,p,"node_modules/@mapbox/node-pre-gyp/package.json"));const tar=req("tar"); for(const k of ["extract","create","list"]) if(typeof tar[k]!=="function") throw Error("Missing tar API "+k);console.log(p,req.resolve("tar"));}'
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: 'v0.15.0'
+      - name: Install Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v2
+      - name: Build WASM adapter
+        run: pnpm run build:wasm
+      - name: Type check
+        run: pnpm exec nuxt typecheck
+      - name: Run frontend tests
+        run: pnpm exec vitest run
+      - name: Run real-browser WASM smoke test
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: pnpm run test:wasm-browser
+      - name: Run real editor import/export browser test
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: pnpm run test:editor-browser
+      - name: Install Playwright browser engines
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Cross-browser export regression
+        run: pnpm run test:export-cross-browser
+
