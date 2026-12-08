@@ -126,6 +126,55 @@ async function verifyPolicy(browserName,browser){
   process.stdout.write('PASS: '+browserName+' enforced CSP rejects unapproved inline script and external fetch\n');
  }finally{await context.close();}
 }
+// Real shared-origin browser tabs, no synthetic storage events.
+async function verifyLocalStoragePrivacy(browserName,browser){
+ const context=await browser.newContext({serviceWorkers:'block'});
+ const key='design-platform:document:v1';
+ const pref='design-platform:autosave-consent:v1';
+ try{
+  await watchPolicy(context);
+  const first=await context.newPage();
+  await first.goto(baseUrl,{waitUntil:'networkidle'});
+  await first.locator('#enable-local-autosave').waitFor({state:'visible'});
+  const add=async(page)=>{
+   const before=await page.locator('.design-element').count();
+   await page.getByRole('button',{name:/Add rectangle/}).click();
+   await page.waitForFunction(n=>document.querySelectorAll('.design-element').length===n+1,before);
+  };
+  const read=page=>page.evaluate(k=>localStorage.getItem(k),key);
+  await add(first);
+  await first.waitForTimeout(700);
+  if(await read(first)!==null)throw Error(browserName+': fresh opt-out wrote document');
+  await first.locator('#enable-local-autosave').click();
+  await first.locator('#pause-local-autosave').waitFor({state:'visible'});
+  await add(first);
+  await first.waitForFunction(k=>localStorage.getItem(k)!==null,key);
+  const saved=await read(first);
+  const second=await context.newPage();
+  await second.goto(baseUrl,{waitUntil:'networkidle'});
+  await second.locator('#pause-local-autosave').waitFor({state:'visible'});
+  await second.locator('#pause-local-autosave').click();
+  await first.locator('#enable-local-autosave').waitFor({state:'visible'});
+  await add(first);
+  await first.waitForTimeout(700);
+  if(await read(first)!==saved)throw Error(browserName+': revoked tab overwrote saved data');
+  const count=await first.locator('.design-element').count();
+  await second.locator('#delete-local-design').click();
+  await first.waitForFunction(k=>localStorage.getItem(k)===null,key);
+  if(await first.locator('.design-element').count()!==count)throw Error(browserName+': deleting saved bytes changed live canvas');
+  await add(first);
+  await first.waitForTimeout(700);
+  if(await read(first)!==null)throw Error(browserName+': deleted document recreated by disabled tab');
+  if(await first.evaluate(k=>localStorage.getItem(k),pref)!=='disabled')throw Error(browserName+': disabled preference missing');
+  await first.reload({waitUntil:'networkidle'});
+  await first.locator('#enable-local-autosave').waitFor({state:'visible'});
+  if(await read(first)!==null)throw Error(browserName+': deleted bytes returned after reload');
+  await assertPolicyClean(first,browserName,'privacy-reload');
+  await assertPolicyClean(second,browserName,'privacy-second-tab');
+  process.stdout.write('PASS: '+browserName+' fresh default-off, actual two-tab revocation, key deletion and disabled reload\n');
+ }finally{await context.close();}
+}
+
 async function verifyExport(browserName, browser, template, expectedWidth, expectedHeight) {
   const context = await browser.newContext({ acceptDownloads: true });
   try {
@@ -304,6 +353,7 @@ async function main() {
       const browser = await type.launch({ headless: true });
       try {
         await verifyPolicy(name,browser);
+        await verifyLocalStoragePrivacy(name,browser);
         await verifyExport(name, browser, "shop-banner-landscape", 2400, 1000);
         await verifyExport(name, browser, "exam-paper-a4", 1588, 2246);
         await verifyMultilingual(name, browser);

@@ -514,7 +514,7 @@ async function onBackgroundImageSelected(event: Event) {
   if (!file) return;
   try {
     backgroundImage.value = await prepareBackgroundImage(file);
-    statusMessage.value = "Background image added. It is included in local saves and JSON exports.";
+    statusMessage.value = "Background image added. It is included in JSON exports and local saves when autosave is enabled.";
   } catch (error) {
     statusMessage.value = `Background image rejected: ${error instanceof Error ? error.message : "invalid image"}`;
   }
@@ -542,9 +542,12 @@ async function onFileSelected(event: Event) {
     selectedId.value = parsed.elements[0]?.id ?? null;
     nextId.value = parsed.elements.length + 1;
     history.value = createHistory(snapshot());
-    statusMessage.value = validation.engine === "wasm"
-      ? "Document imported and validated with WebAssembly. It is stored only in this browser."
-      : "Document imported with TypeScript fallback validation. It is stored only in this browser.";
+    const importNotice = validation.engine === "wasm"
+      ? "Document imported and validated with WebAssembly."
+      : "Document imported with TypeScript fallback validation.";
+    statusMessage.value = importNotice + (autosaveEnabled.value && localAutosaveEnabled() && !recoveryPending.value
+      ? " Loaded into the editor; local autosave is enabled."
+      : " Loaded into the editor; download JSON to keep a copy.");
   } catch (error) {
     statusMessage.value = `Import failed: ${error instanceof Error ? error.message : "invalid document"}`;
   }
