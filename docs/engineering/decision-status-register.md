@@ -66,7 +66,7 @@
 | DP-M4-PDF-01 — Direct downloadable PDF output | PLANNED | — | Add direct browser-local PDF as an optional path alongside existing print-dialog PDF, with license/font/page-size/fidelity tests; no automatic server infrastructure. |
 | DP-M5-RELEASE-01 — Security accessibility and print release acceptance | BLOCKED | — | Release remains blocked pending actual picomatch advisory exposure review #118, manual assistive technology #82, physical print #85, Docker Compose and owner release signoff. |
 | DP-M5-BIZ-01 — User research product support and finance validation | PLANNED | — | Interview teachers and shops, measure first useful export, failures and repeat use; evaluate support costs, licensing and privacy before optional paid/cloud offering. |
-| DP-SEC-185-01 — Remediate tar and cross-spawn strict audit failures | CI_PENDING | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | Isolated run 47987410302 passed strict audit, frozen install, 287 frontend tests and three-browser exports. Integrate exact generated dependency files in #182, with all protected checks required; no release clearance. |
+| DP-SEC-185-01 — Remediate tar and cross-spawn strict audit failures | CI_PENDING | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | JS audit and app/Docker/browser checks passed on prior head; Rust audit found serde_json advisories. Exact CI-generated 1.0.157 lock passes 40 tests, Clippy and WASM. Protected checks must rerun. |
 
 <!-- milestone-sync:end -->
 

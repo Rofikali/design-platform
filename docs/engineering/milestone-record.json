@@ -324,7 +324,7 @@
       "status": "CI_PENDING",
       "pr": 182,
       "issue": 185,
-      "summary": "Isolated run 47987410302 passed strict audit, frozen install, 287 frontend tests and three-browser exports. Integrate exact generated dependency files in #182, with all protected checks required; no release clearance."
+      "summary": "JS audit and app/Docker/browser checks passed on prior head; Rust audit found serde_json advisories. Exact CI-generated 1.0.157 lock passes 40 tests, Clippy and WASM. Protected checks must rerun."
     }
   ],
   "feature_delivery": {
@@ -484,7 +484,7 @@
         "prs": [
           182
         ],
-        "notes": "Existing #182 explicitly re-scoped to the independently tracked security lane, not governance-exempt. Exact CI-generated Nuxt 4.7.1/cross-spawn 7.1.2/tar 8.0.2 candidate passed isolated run 47987410302. Protected PR and integrated main verification still required."
+        "notes": "PR #182 retains P0 security lane. Prior head passed JS audit, core/frontend, devcontainer and cross-browser; Rust audit failed on serde_json. Diagnostic 47988828991 generated patched lock and passed workspace checks. Recheck all exact-head gates, then main; #186 tracks residual JS advisories."
       }
     ]
   }
