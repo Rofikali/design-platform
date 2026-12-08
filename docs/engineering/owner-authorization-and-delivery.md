@@ -1,5 +1,7 @@
 # Owner authorization and evidence-driven delivery
 
+**2026-12-08 — Acceptance-driven delivery policy (effective only after this change merges):** The earlier five-opened-PR ceiling is superseded. All prior PR IDs remain assigned to the original feature, including abandoned and duplicate attempts. The canonical active feature and generated record govern work; reuse existing open PR, document acceptance gaps, exact-head and integration checks, resolve review threads and stop at verified acceptance or a real blocker. No paid service, new C/Rust development, publication or protection relaxation authorized. Older cap language below is historical, not operative.
+
 **Decision record — 2026-12-08.** In the Design Platform continuation, the owner expressly authorized repository create, read, update, modify and delete operations and requested multidisciplinary engineering and documentation. This is owner-provided authorization, not proof of independent audit, professional certification, legal status or delegated third-party account access.
 
 ## Authorization boundary
