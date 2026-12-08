@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "Rofikali/design-platform",
   "snapshot_date": "2026-12-08",
-  "reference_main_sha": "338be1e6207b2f1bedf65c2fc1e53470c0f23dd0",
+  "reference_main_sha": "658d751d60993e22043f5091bde0f50bad1900b0",
   "now_id": "DP-STATIC-190-01",
   "next_ids": [
     "DP-STATIC-190-02",
@@ -352,9 +352,10 @@
       "id": "DP-STATIC-190-01",
       "feature_id": "DP-STATIC-190",
       "title": "Reconcile and promote reviewed dependency candidate",
-      "status": "READY",
+      "status": "CI_PENDING",
       "issue": 190,
-      "summary": "Run 48016480882 passed 290 app tests and three-browser CSP/privacy/export; zero advisories on temporary candidate. Recover exact lock bytes, verify scoped major overrides and open bounded PR; canonical audit still 7."
+      "summary": "PR #195 promotes artifact-bound lock 9136f46d, node-forge 1.4.4 and scoped minimatch 11.0.10. Parent probe added; protected CI and fresh audit pending. No new native code.",
+      "pr": 195
     },
     {
       "id": "DP-STATIC-190-02",
@@ -539,8 +540,10 @@
         "id": "DP-STATIC-190",
         "title": "Native-free static product integration",
         "state": "ACTIVE",
-        "prs": [],
-        "notes": "Reconciled diagnostic b2c95c4b passed full static/privacy/CSP suite on current Node/Vue. Start with isolated locked dependency PR; retain existing native source and protected CI, no new C/Rust development or deployment."
+        "prs": [
+          195
+        ],
+        "notes": "Governance PR #194 merged; integrated main passed. #195 promotes exact recovered candidate lock and parent compatibility test. Required protected checks and fresh audit pending; no production release."
       }
     ]
   }
