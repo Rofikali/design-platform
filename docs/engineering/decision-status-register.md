@@ -19,13 +19,13 @@
 <!-- GENERATED from docs/engineering/milestone-record.json by scripts/sync-milestone-docs.mjs. DO NOT EDIT. -->
 ### Milestone snapshot (generated: 2026-12-08)
 
-**Reference main:** de70388e7d01d293d60e6ae630cc5b67bd382d82 (dated snapshot; re-check live GitHub before acting).
+**Reference main:** fd86d91d358f567d3f2060708e4e0a7fd4361c80 (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-STATIC-190-02 — Separate explicit static production profile** [CI_PENDING]. [PR #199](https://github.com/Rofikali/design-platform/pull/199) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
+**NOW:** **DP-STATIC-190-03 — Static-only CSP enforcement and verification** [CI_PENDING]. [PR #200](https://github.com/Rofikali/design-platform/pull/200) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
 
-**NEXT:** DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
+**NEXT:** DP-STATIC-190-04 [PLANNED] [Issue #190](https://github.com/Rofikali/design-platform/issues/190); DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature delivery:** DP-STATIC-190 — 6 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
+**Feature delivery:** DP-STATIC-190 — 7 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -74,7 +74,9 @@
 | DP-SEC-185-02 — Verify integrated main after security remediation | MERGED | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | Verified main CI 47990795640, audit 47990795620 and devcontainer 47990795534 all successful; cross-browser passed on exact PR head, no push-triggered main run. Scoped #185 closed. |
 | DP-BUILD-187-01 — Align supported Node runtime and reproducible build pins | MERGED | [PR #189](https://github.com/Rofikali/design-platform/pull/189) [Issue #187](https://github.com/Rofikali/design-platform/issues/187) | PR #189 exact-head CI, cross-browser, audit and devcontainer passed; merged at 95b4b1db. Latest main 338be1e6 CI/audit/devcontainer pass. Node 22.23.5 pins integrated; issue #187 closure still separate. |
 | DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate | MERGED | [PR #195](https://github.com/Rofikali/design-platform/pull/195) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | PR #195 merged b0fcdf08; 7/7 PR and 6/6 integrated checks passed, zero known JS advisories. #196 duplicate closed, identical lock verified. Major overrides remain tracked. |
-| DP-STATIC-190-02 — Separate explicit static production profile | CI_PENDING | [PR #199](https://github.com/Rofikali/design-platform/pull/199) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | PR #199 introduces explicit build profiles, real TypeScript validation, existing legacy WASM and a separate static CI job. Exact-head checks pending. CSP and privacy integration remain separate. |
+| DP-STATIC-190-02 — Separate explicit static production profile | MERGED | [PR #199](https://github.com/Rofikali/design-platform/pull/199) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | PR #199 merged; eight PR jobs and seven integrated jobs passed. Native-free static profile, 287 application and six Node tests, full editor and three browser engines, zero JS advisories. |
+| DP-STATIC-190-03 — Static-only CSP enforcement and verification | CI_PENDING | [PR #200](https://github.com/Rofikali/design-platform/pull/200) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | Isolated run 48027991212 passed 287 app + 8 Node tests, strict CSP on three engines, zero JS advisories. PR #200 exact-head and integration checks pending. |
+| DP-STATIC-190-04 — Opt-in browser storage and privacy controls | PLANNED | [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | Reconcile verified diagnostic privacy changes with canonical build profiles; preserve legacy documents and test actual cross-tab revocation, deletion and reload. |
 
 <!-- milestone-sync:end -->
 

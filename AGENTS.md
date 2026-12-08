@@ -26,13 +26,13 @@
 <!-- GENERATED from docs/engineering/milestone-record.json by scripts/sync-milestone-docs.mjs. DO NOT EDIT. -->
 ### Milestone snapshot (generated: 2026-12-08)
 
-**Reference main:** de70388e7d01d293d60e6ae630cc5b67bd382d82 (dated snapshot; re-check live GitHub before acting).
+**Reference main:** fd86d91d358f567d3f2060708e4e0a7fd4361c80 (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-STATIC-190-02 — Separate explicit static production profile** [CI_PENDING]. [PR #199](https://github.com/Rofikali/design-platform/pull/199) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
+**NOW:** **DP-STATIC-190-03 — Static-only CSP enforcement and verification** [CI_PENDING]. [PR #200](https://github.com/Rofikali/design-platform/pull/200) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
 
-**NEXT:** DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
+**NEXT:** DP-STATIC-190-04 [PLANNED] [Issue #190](https://github.com/Rofikali/design-platform/issues/190); DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature delivery:** DP-STATIC-190 — 6 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
+**Feature delivery:** DP-STATIC-190 — 7 opened PRs recorded since 2026-11-21. Acceptance-driven; no fixed PR ceiling. Reuse open work, preserve history, stop at verified acceptance or documented blocker. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -320,3 +320,6 @@ Owner authorizes create/read/update/modify/delete, PR creation, documented self-
 
 
 **CSP candidate verification preparation:** #199 merged at fd86d91d358f567d3f2060708e4e0a7fd4361c80; verified identical tree to exact PR head 6c6943da816afde551a7e15fff21d51ad8457042. Reconcile successor ancestry without force push, preserve legacy behavior via early return in typed manifest hook, disable checkout credential persistence, scope temporary push CI to this CSP branch rather than obsolete static branch. Static integrated #199 job passed; other integrated checks pending at inspection. Run isolated CSP checks before PR, no production approval.
+
+
+**Static CSP verification checkpoint:** PR #199 integrated main fd86d91d358f567d3f2060708e4e0a7fd4361c80: runs 48027455453, 48027455700, 48027455630, 48027455614 all passed (7 jobs). Isolated CSP head bae1508c6b7b70e06c29526cdd82dc0dfbfc678a run 48027991212 job 147345423056: 287 application and eight Node tests, full editor and all three browser engines CSP positive/negative probes plus multilingual/PNG; 15 files, 297877 bytes, largest 198698, zero maps, tree 8ccbe36da4d1d69f477bf5491d7d62131f7b0099a33241d459c6132eff4ac79c, zero known JS advisories. Detached headers: 3 HTML, 2 inline hashes, SHA 708421adf7670ede45f1f5b208033200fff91caa8277606d60a866d4503b00a2; artifact 16152712190 (521-byte ZIP, sha256:10a9f2b604a1e364b3a7f9e5e46ba1d2e6bb25d0d0cd882405437957b7823112). Not a website bundle or provider approval. PR #200 opened and registered; fresh CI pending.
