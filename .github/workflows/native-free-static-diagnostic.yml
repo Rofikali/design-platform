@@ -34,7 +34,7 @@ jobs:
           pnpm exec nuxt typecheck
           pnpm exec vitest run
       - name: Install browser for real static editor regression
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
       - name: Static generation and full adapted editor regression
         run: |
           export CHROME_BIN="$(node --input-type=module -e "import { chromium } from 'playwright'; console.log(chromium.executablePath())")"
@@ -44,3 +44,9 @@ jobs:
           test ! -e generated/design-wasm
           if find .output/public -type f -name '*design_wasm*' -print -quit | grep -q .; then exit 1; fi
           echo 'NATIVE_FREE_STATIC_DIAGNOSTIC passed; no generated design WASM or native compilation invoked; no release authority.'
+      - name: Cross-browser static export and multilingual roundtrip
+        run: |
+          node scripts/export-cross-browser.mjs
+          test ! -e generated/design-wasm
+          if find .output/public -type f -name '*design_wasm*' -print -quit | grep -q .; then exit 1; fi
+          echo 'NATIVE_FREE_CROSS_BROWSER passed; TypeScript-only profile; no release authority.'

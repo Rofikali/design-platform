@@ -35,7 +35,7 @@ async function waitForServer(child) {
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
       const output = child.output();
-      throw new Error(`Nuxt preview exited early: ${output.stdout.slice(-2000)} ${output.stderr.slice(-3000)}`);
+      throw new Error(`Static preview exited early: ${output.stdout.slice(-2000)} ${output.stderr.slice(-3000)}`);
     }
     try {
       const response = await fetch(baseUrl);
@@ -43,7 +43,7 @@ async function waitForServer(child) {
     } catch {}
     await delay(250);
   }
-  throw new Error("Nuxt preview did not become ready");
+  throw new Error("Static preview did not become ready");
 }
 
 function stop(child) {
@@ -63,6 +63,11 @@ async function verifyExport(browserName, browser, template, expectedWidth, expec
   const context = await browser.newContext({ acceptDownloads: true });
   try {
     const page = await context.newPage();
+    const external = [];
+    page.on("request", request => {
+      const url = new URL(request.url());
+      if (["http:", "https:"].includes(url.protocol) && url.origin !== baseUrl) external.push(url.origin);
+    });
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.locator(".design-page").waitFor();
     await page.evaluate(() => localStorage.clear());
@@ -106,6 +111,7 @@ async function verifyExport(browserName, browser, template, expectedWidth, expec
       const messages = await page.evaluate(() => window.__exportStatusMessages || []);
       throw new Error(`${browserName} ${template} export announcement missing: ${JSON.stringify(messages.slice(-10))}; ${error.message}`);
     });
+    if (external.length) throw new Error(`${browserName} ${template}: external HTTP requests observed`);
     process.stdout.write(`PASS: ${browserName} ${template} PNG ${width}×${height} (${png.length} bytes)\n`);
   } finally {
     await context.close();
@@ -142,7 +148,7 @@ async function verifyMultilingual(browserName, browser) {
       return saved?.schema_version === 8 && saved.elements.length === doc.elements.length &&
         doc.elements.every(e => saved.elements.find(s => s.id === e.id)?.kind.text === e.kind.text);
     }, expected);
-    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("imported and validated with WebAssembly")));
+    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("imported with TypeScript fallback validation")));
     for (const item of expected.elements) {
       // Selected text elements also contain an aria-hidden resize-handle span.
       // Scope to the canvas and exclude the handle without hiding duplicate text nodes.
@@ -156,7 +162,7 @@ async function verifyMultilingual(browserName, browser) {
     const jsonPromise = page.waitForEvent("download", { timeout: 30_000 });
     await page.getByRole("button", { name: "Download JSON" }).click();
     const jsonPath = await (await jsonPromise).path();
-    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("validated with WebAssembly and downloaded")));
+    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("downloaded using TypeScript fallback validation")));
     if (!jsonPath) throw new Error("Missing multilingual JSON download");
     const exported = JSON.parse(await readFile(jsonPath, "utf8"));
     if (exported.schema_version !== 8 || expected.elements.some(e =>
@@ -203,9 +209,8 @@ async function verifyMultilingual(browserName, browser) {
 }
 
 async function main() {
-  // Use the package build lifecycle so the prebuild hook generates the
-  // Rust/WASM adapter before Nuxt resolves its browser-only module import.
-  const build = start("pnpm", ["run", "build"]);
+  // Diagnostic only: bypass the existing native build lifecycle deliberately.
+  const build = start("pnpm", ["exec", "nuxt", "generate"]);
   await new Promise((resolveExit, rejectExit) => {
     build.once("error", rejectExit);
     build.once("close", code => {
@@ -216,7 +221,7 @@ async function main() {
       ));
     });
   });
-  const preview = start("pnpm", ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`]);
+  const preview = start("node", ["scripts/native-free-static-server.mjs", String(port)]);
   try {
     await waitForServer(preview);
     for (const [name, type] of browsers) {

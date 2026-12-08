@@ -296,3 +296,6 @@ Explain in easy English, but retain correct professional terminology. Teach the 
 
 
 **Branch-only native-free static diagnostic (2026-12-08):** see [docs/engineering/native-free-static-diagnostic-2026-12-08.md](docs/engineering/native-free-static-diagnostic-2026-12-08.md). Exact-base experiment, TypeScript-only validation, frozen scripts-disabled install, full adapted real editor smoke on static output. Pending CI; no canonical changes, native build, WASM parity, paid services or release authorization. Do not merge this branch as-is; preserve existing required checks.
+
+
+**Native-free diagnostic follow-up:** First exact-head diagnostic 86dd660b5ad8364a2dd07a8311635eab7c8dda7d passed in run 47998922302/job 147248984743: 26/26 files, 287/287 unit tests, Nuxt typecheck, static generation, full Chromium editor regression; zero differing pixels on both 2400×1000 shop-banner and 1588×2246 exam-paper references; 300×125 mm PDF geometry; v8, history and persistence checks passed. No generated design WASM or native build invoked. This is diagnostic evidence only. Three-browser static export and multilingual roundtrip now prepared on this isolated branch; new-head CI pending. See docs/engineering/native-free-static-diagnostic-2026-12-08.md and issue #190. Do not merge as-is.
