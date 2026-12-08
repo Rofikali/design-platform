@@ -24,10 +24,11 @@ jobs:
           node --check scripts/native-free-static-evidence.mjs
           node --check scripts/native-free-dependency-experiment.mjs
           node --check scripts/native-free-minimatch-probe.mjs
+          node --check scripts/native-free-static-profile.mjs
           node --check scripts/native-free-static-csp.mjs
           node --check scripts/native-free-static-server.mjs
           node --check scripts/export-cross-browser.mjs
-          node --test scripts/native-free-static-evidence.check.mjs scripts/native-free-dependency-experiment.check.mjs scripts/native-free-static-csp.check.mjs
+          node --test scripts/native-free-static-evidence.check.mjs scripts/native-free-dependency-experiment.check.mjs scripts/native-free-static-csp.check.mjs scripts/native-free-static-profile.check.mjs
       - name: Install exact package manager
         run: |
           npm install --prefix "$RUNNER_TEMP/pnpm-tool" --ignore-scripts --no-audit --no-fund pnpm@10.11.0

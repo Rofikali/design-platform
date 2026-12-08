@@ -129,7 +129,7 @@ async function main() {
   try {
     // Exercise the built application. Nuxt's Vite dev SSR module loader can
     // reject internal pnpm paths in headless CI, which is unrelated to editor UI.
-    const build = startProcess("pnpm", ["exec", "nuxt", "generate"], { cwd: webRoot });
+    const build = startProcess("pnpm", ["run", "build:static:diagnostic"], { cwd: webRoot });
     await waitForSuccessfulExit(build, "Nuxt production build");
 
     nuxt = startProcess("pnpm", ["exec", "node", "scripts/native-free-static-server.mjs", String(port)], {

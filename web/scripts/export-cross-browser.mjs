@@ -333,7 +333,7 @@ async function verifyMultilingual(browserName, browser) {
 
 async function main() {
   // Diagnostic only: bypass the existing native build lifecycle deliberately.
-  const build = start("pnpm", ["exec", "nuxt", "generate"]);
+  const build = start("pnpm", ["run", "build:static:diagnostic"]);
   await new Promise((resolveExit, rejectExit) => {
     build.once("error", rejectExit);
     build.once("close", code => {
