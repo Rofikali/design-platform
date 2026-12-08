@@ -23,6 +23,12 @@ export function isGovernanceOnlyPath(path) {
   return GOVERNANCE_PATHS.has(path) || /^\.github\/rulesets\/[a-z0-9._-]+\.json$/.test(path) || /^docs\/[a-zA-Z0-9/._-]+\.md$/.test(path);
 }
 
+// Only dependency manifests and lockfiles, never product or workflow code.
+export function isDependencyMaintenance(pr) {
+  return pr?.user?.login === "dependabot[bot]" && pr.user.type === "Bot" &&
+    /^dependabot\/npm_and_yarn\/web\//.test(pr.head?.ref || "") &&
+    /^build\(deps(?:-dev)?\):/.test(pr.title || "");
+}
 export function validatePrEvent(record, event, changedFiles = []) {
   validateRecord(record);
   if (!event?.pull_request) return record;
@@ -31,6 +37,12 @@ export function validatePrEvent(record, event, changedFiles = []) {
   requireValid(Number.isSafeInteger(number) && number > 0, "Invalid GitHub PR number");
   const body = typeof pr.body === "string" ? pr.body : "";
   const declarations = body.split(/\r?\n/).filter(line => /^Feature-ID\s*:/i.test(line.trim()));
+  if (isDependencyMaintenance(pr) && declarations.length === 0) {
+    requireValid(Array.isArray(changedFiles) && changedFiles.length > 0 &&
+      changedFiles.every(path => ["web/package.json", "web/pnpm-lock.yaml"].includes(path)),
+      "Dependency maintenance is limited to web dependency manifests and lockfiles");
+    return record;
+  }
   requireValid(declarations.length === 1, "PR body must have exactly one Feature-ID: ID line");
   const match = FEATURE_LINE.exec(declarations[0]);
   requireValid(Boolean(match), "Malformed Feature-ID: ID declaration");
@@ -66,7 +78,7 @@ export function run() {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
     const body = typeof event.pull_request?.body === "string" ? event.pull_request.body : "";
     const exempt = /^Feature-ID:[ \t]*GOVERNANCE-EXEMPT[ \t]*$/m.test(body);
-    const paths = event.pull_request && exempt ? governanceChangedFiles(event.pull_request.base?.sha) : [];
+    const paths = event.pull_request && (exempt || isDependencyMaintenance(event.pull_request)) ? governanceChangedFiles(event.pull_request.base?.sha) : [];
     validatePrEvent(record, event, paths);
   }
   console.log("Feature PR budget gate valid (GitHub history must also be reconciled manually).");
