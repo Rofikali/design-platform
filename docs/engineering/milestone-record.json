@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "Rofikali/design-platform",
   "snapshot_date": "2026-12-08",
-  "reference_main_sha": "b0fcdf08c9314f8d77e446c6bda93db12eeb8f07",
+  "reference_main_sha": "de70388e7d01d293d60e6ae630cc5b67bd382d82",
   "now_id": "DP-STATIC-190-02",
   "next_ids": [
     "DP-M3-VECTOR-01",
@@ -361,9 +361,10 @@
       "id": "DP-STATIC-190-02",
       "feature_id": "DP-STATIC-190",
       "title": "Separate explicit static production profile",
-      "status": "READY",
+      "status": "CI_PENDING",
       "issue": 190,
-      "summary": "Resume same feature with complete historical PR ledger after policy migration. Explicit static profile, real TypeScript validation, preserve legacy WASM and protected CI; no release."
+      "summary": "PR #199 introduces explicit build profiles, real TypeScript validation, existing legacy WASM and a separate static CI job. Exact-head checks pending. CSP and privacy integration remain separate.",
+      "pr": 199
     }
   ],
   "feature_delivery": {
@@ -544,9 +545,10 @@
           192,
           193,
           195,
-          196
+          196,
+          199
         ],
-        "notes": "Resume original feature ID under reviewed acceptance-driven policy; all five historical PRs retained. Next bounded static profile PR must preserve existing native validation, required checks and release gates."
+        "notes": "PR #198 merged and integrated verification passed. All historical attempts retained; #199 introduces explicit static build and shared legacy/static validation selection. Required exact-head and main checks pending; no release."
       }
     ],
     "delivery_mode": "ACCEPTANCE_DRIVEN",

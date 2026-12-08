@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { chromium, firefox, webkit } from "playwright";
 
 const webRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const staticProfile = process.argv[2] === "--static";
+if (process.argv.length !== (staticProfile ? 3 : 2)) throw new Error("Expected no arguments or --static");
 const browsers = [
   ["Chromium", chromium],
   ["Firefox", firefox],
@@ -134,6 +136,15 @@ async function verifyMultilingual(browserName, browser) {
       new MutationObserver(() => window.__multilingualStatuses.push(region.textContent || ""))
         .observe(region, { subtree: true, childList: true, characterData: true });
     });
+    // Explicit profiles require their own engine, never accept either engine indiscriminately.
+    async function expectMultilingualStatus(stage, expectedStatus) {
+      await page.waitForFunction(expected =>
+        window.__multilingualStatuses.some(message => message.includes(expected)),
+        expectedStatus, { timeout: 15_000 }).catch(async error => {
+        const messages = await page.evaluate(() => window.__multilingualStatuses.slice(-10));
+        throw new Error(`${browserName} ${staticProfile ? "static" : "legacy"} multilingual ${stage}: expected ${expectedStatus}; observed ${JSON.stringify(messages)}; ${error.message}`);
+      });
+    }
     await page.getByLabel("Import design JSON file").setInputFiles({
       name: "document-v8-multilingual.json", mimeType: "application/json", buffer: Buffer.from(fixture),
     });
@@ -142,7 +153,7 @@ async function verifyMultilingual(browserName, browser) {
       return saved?.schema_version === 8 && saved.elements.length === doc.elements.length &&
         doc.elements.every(e => saved.elements.find(s => s.id === e.id)?.kind.text === e.kind.text);
     }, expected);
-    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("imported and validated with WebAssembly")));
+    await expectMultilingualStatus("import", staticProfile ? "imported with TypeScript fallback validation" : "imported and validated with WebAssembly");
     for (const item of expected.elements) {
       // Selected text elements also contain an aria-hidden resize-handle span.
       // Scope to the canvas and exclude the handle without hiding duplicate text nodes.
@@ -156,7 +167,7 @@ async function verifyMultilingual(browserName, browser) {
     const jsonPromise = page.waitForEvent("download", { timeout: 30_000 });
     await page.getByRole("button", { name: "Download JSON" }).click();
     const jsonPath = await (await jsonPromise).path();
-    await page.waitForFunction(() => window.__multilingualStatuses.some(s => s.includes("validated with WebAssembly and downloaded")));
+    await expectMultilingualStatus("export", staticProfile ? "downloaded using TypeScript fallback validation" : "validated with WebAssembly and downloaded");
     if (!jsonPath) throw new Error("Missing multilingual JSON download");
     const exported = JSON.parse(await readFile(jsonPath, "utf8"));
     if (exported.schema_version !== 8 || expected.elements.some(e =>
@@ -205,7 +216,7 @@ async function verifyMultilingual(browserName, browser) {
 async function main() {
   // Use the package build lifecycle so the prebuild hook generates the
   // Rust/WASM adapter before Nuxt resolves its browser-only module import.
-  const build = start("pnpm", ["run", "build"]);
+  const build = start("pnpm", ["run", staticProfile ? "build:static" : "build"]);
   await new Promise((resolveExit, rejectExit) => {
     build.once("error", rejectExit);
     build.once("close", code => {
@@ -216,7 +227,7 @@ async function main() {
       ));
     });
   });
-  const preview = start("pnpm", ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`]);
+  const preview = start(staticProfile ? process.execPath : "pnpm", staticProfile ? ["scripts/native-free-static-server.mjs", String(port)] : ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`]);
   try {
     await waitForServer(preview);
     for (const [name, type] of browsers) {

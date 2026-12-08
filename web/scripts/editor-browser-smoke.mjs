@@ -14,7 +14,9 @@ const wasmJsPath = resolve(webRoot, "generated/design-wasm/design_wasm.js");
 const wasmBinaryPath = resolve(webRoot, "generated/design-wasm/design_wasm_bg.wasm");
 const timeoutMs = 60_000;
 
-await Promise.all([readFile(wasmJsPath), readFile(wasmBinaryPath)]);
+const staticProfile = process.argv[2] === "--static";
+if (process.argv.length !== (staticProfile ? 3 : 2)) throw new Error("Expected no arguments or --static");
+if (!staticProfile) await Promise.all([readFile(wasmJsPath), readFile(wasmBinaryPath)]);
 
 async function freePort() {
   const server = createServer();
@@ -131,10 +133,10 @@ async function main() {
   try {
     // Exercise the built application. Nuxt's Vite dev SSR module loader can
     // reject internal pnpm paths in headless CI, which is unrelated to editor UI.
-    const build = startProcess("pnpm", ["exec", "nuxt", "build"], { cwd: webRoot });
+    const build = startProcess("pnpm", staticProfile ? ["run", "build:static"] : ["exec", "nuxt", "build"], { cwd: webRoot });
     await waitForSuccessfulExit(build, "Nuxt production build");
 
-    nuxt = startProcess("pnpm", ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`], {
+    nuxt = startProcess(staticProfile ? process.execPath : "pnpm", staticProfile ? ["scripts/native-free-static-server.mjs", String(port)] : ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`], {
       cwd: webRoot,
       env: { ...process.env, NODE_ENV: "production" },
     });
@@ -464,9 +466,9 @@ async function main() {
       const diagnostics = await evaluate("JSON.stringify({ status: document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || '', buttons: Array.from(document.querySelectorAll('button')).map(button => ({ text: button.textContent.trim(), hasVueComponent: Boolean(button.__vueParentComponent) })), wasmResources: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('design_wasm') || name.endsWith('.wasm')) })");
       throw new Error(`JSON export status never reached a terminal state: ${error.message}. Browser diagnostics: ${diagnostics}`);
     }
-    if (!exportStatus.includes("validated with WebAssembly and downloaded")) {
+    if (!exportStatus.includes(staticProfile ? "TypeScript fallback validation" : "validated with WebAssembly and downloaded")) {
       const diagnostics = await evaluate("JSON.stringify({ status: document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || '', wasmResources: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('design_wasm') || name.endsWith('.wasm')) })");
-      throw new Error(`JSON export did not use WASM. Browser diagnostics: ${diagnostics}`);
+      throw new Error(`JSON export did not use expected validation engine. Browser diagnostics: ${diagnostics}`);
     }
     const exportedPath = await waitFor("downloaded JSON file", async () => {
       const names = await readdir(downloads);
@@ -492,7 +494,7 @@ async function main() {
       return true;
     })()`;
     await evaluate(importExpression);
-    await waitForPage("WASM-backed JSON import", "document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || ''", value => value.includes("imported and validated with WebAssembly"));
+    await waitForPage("Expected-engine JSON import", "document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || ''", value => value.includes(staticProfile ? "imported with TypeScript fallback validation" : "imported and validated with WebAssembly"));
     await waitForPage("imported fixture visible on canvas", "document.querySelector('.design-page')?.innerText || ''", value => value.includes("Exam Paper"));
     await waitForPage("fixture import autosave", "document.querySelector('.tools-panel > p.hint[role=status]')?.textContent || ''", value => value.includes("Auto-saved locally in this browser"));
 
@@ -1938,7 +1940,7 @@ async function main() {
     }
     await cdp.send("Emulation.setEmulatedMedia", { media: "screen" });
 
-    process.stdout.write("PASS: Chrome covered WASM import/export, invalid-import safety, keyboard Tab/Space editing and undo/redo, add/edit/style/move, autosave/restore, pointer drag/resize, page bounds, template creation, actual 2× PNG dimensions and pixel content for both MVP templates, and one-page 300 × 125 mm PDF geometry.\\n");
+    process.stdout.write(`PASS: Chrome covered ${staticProfile ? "static TypeScript" : "legacy WASM"} import/export, invalid-import safety, keyboard Tab/Space editing and undo/redo, add/edit/style/move, autosave/restore, pointer drag/resize, page bounds, template creation, actual 2× PNG dimensions and pixel content for both MVP templates, and one-page 300 × 125 mm PDF geometry.\\n`);
   } finally {
     cdp?.close();
     stopProcess(browser);

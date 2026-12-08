@@ -1,3 +1,6 @@
+import { buildProfile, validationAlias } from "./build-profile.mjs";
+
+const profile = buildProfile();
 export default defineNuxtConfig({
   // The editor still uses Nuxt 3's root-level pages/, components/ and utils/.
   // Nuxt 4 defaults to app/; explicitly preserve the existing application
@@ -5,6 +8,7 @@ export default defineNuxtConfig({
   srcDir: ".",
   dir: { app: "app" },
   devtools: { enabled: false },
+  alias: validationAlias(profile),
   typescript: {
     strict: true,
     typeCheck: true,
