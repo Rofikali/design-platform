@@ -10,7 +10,7 @@ WORKDIR /workspace/crates/design-wasm
 RUN cargo check --locked --target wasm32-unknown-unknown \
     && wasm-pack build --target web --out-dir ../../web/generated/design-wasm --out-name design_wasm --release
 
-FROM node:22.14.0-bookworm-slim AS build
+FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
 WORKDIR /app
 
 RUN corepack enable && corepack prepare pnpm@10.11.0 --activate
@@ -24,7 +24,7 @@ COPY fixtures/ /fixtures/
 COPY --from=wasm /workspace/web/generated/design-wasm ./generated/design-wasm
 RUN pnpm exec nuxt build
 
-FROM node:22.14.0-bookworm-slim AS runtime
+FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app/.output ./.output
