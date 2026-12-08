@@ -1,0 +1,49 @@
+name: Static profile candidate
+on:
+  push:
+    branches: [main, integration/static-profile-20261208]
+    paths: ['web/**', '.github/workflows/static-profile.yml', '.node-version', 'fixtures/**']
+  pull_request:
+    paths: ['web/**', '.github/workflows/static-profile.yml', '.node-version', 'fixtures/**']
+permissions:
+  contents: read
+jobs:
+  static-profile:
+    name: Native-free static acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+      - name: Install pinned package manager
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dp-pnpm" --ignore-scripts pnpm@10.11.0
+          echo "$RUNNER_TEMP/dp-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Frozen install without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Profile and artifact guards
+        run: |
+          node --check scripts/editor-browser-smoke.mjs
+          node --check scripts/export-cross-browser.mjs
+          node --test scripts/build-profile.check.mjs scripts/native-free-static-evidence.check.mjs
+          node scripts/minimatch-parent-probe.mjs 11.0.10
+      - name: TypeScript validation and tests
+        env:
+          DP_BUILD_PROFILE: static
+        run: |
+          pnpm exec nuxt typecheck
+          pnpm exec vitest run
+      - name: Install browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Static editor regression
+        run: |
+          CHROME_BIN="$(node --input-type=module -e "import {chromium} from 'playwright'; console.log(chromium.executablePath())")" node scripts/editor-browser-smoke.mjs --static
+      - name: Cross-browser static export regression
+        run: node scripts/export-cross-browser.mjs --static
+      - name: Static artifact and fresh dependency evidence
+        run: node scripts/native-free-static-evidence.mjs

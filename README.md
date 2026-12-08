@@ -153,3 +153,6 @@ Owner authorizes create/read/update/modify/delete, PR creation, documented self-
 
 
 **2026-12-08 — Static integration checkpoint:** #195 merged at b0fcdf08; all seven PR and six applicable integrated main jobs passed, JS audit zero known advisories. Count actual opened #191–193, #195–196 (5/5), close static integration PARTIAL. Diagnostic branches retained; static production profile deferred, no sixth PR or renamed continuation to evade cap. Advance distinct previously planned vector lane, subject to existing no-new-native-code constraint. See [PR accounting and acceptance](docs/engineering/static-integration-closure-2026-12-08.md).
+
+
+**DP-STATIC-190-02 candidate:** explicit native-free static build profile and shared validation alias prepared; legacy profile unchanged by default. Static branch CI pending; see [profile design](docs/engineering/static-build-profile-2026-12-08.md). No release authority.

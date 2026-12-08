@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { chromium, firefox, webkit } from "playwright";
 
 const webRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const staticProfile = process.argv[2] === "--static";
+if (process.argv.length !== (staticProfile ? 3 : 2)) throw new Error("Expected no arguments or --static");
 const browsers = [
   ["Chromium", chromium],
   ["Firefox", firefox],
@@ -205,7 +207,7 @@ async function verifyMultilingual(browserName, browser) {
 async function main() {
   // Use the package build lifecycle so the prebuild hook generates the
   // Rust/WASM adapter before Nuxt resolves its browser-only module import.
-  const build = start("pnpm", ["run", "build"]);
+  const build = start("pnpm", ["run", staticProfile ? "build:static" : "build"]);
   await new Promise((resolveExit, rejectExit) => {
     build.once("error", rejectExit);
     build.once("close", code => {
@@ -216,7 +218,7 @@ async function main() {
       ));
     });
   });
-  const preview = start("pnpm", ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`]);
+  const preview = start(staticProfile ? process.execPath : "pnpm", staticProfile ? ["scripts/native-free-static-server.mjs", String(port)] : ["exec", "nuxt", "preview", "--host=127.0.0.1", `--port=${port}`]);
   try {
     await waitForServer(preview);
     for (const [name, type] of browsers) {
