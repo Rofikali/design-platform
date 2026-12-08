@@ -17,13 +17,13 @@
 <!-- GENERATED from docs/engineering/milestone-record.json by scripts/sync-milestone-docs.mjs. DO NOT EDIT. -->
 ### Milestone snapshot (generated: 2026-12-08)
 
-**Reference main:** 338be1e6207b2f1bedf65c2fc1e53470c0f23dd0 (dated snapshot; re-check live GitHub before acting).
+**Reference main:** 658d751d60993e22043f5091bde0f50bad1900b0 (dated snapshot; re-check live GitHub before acting).
 
-**NOW:** **DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate** [READY]. [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
+**NOW:** **DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate** [CI_PENDING]. [PR #196](https://github.com/Rofikali/design-platform/pull/196) [Issue #190](https://github.com/Rofikali/design-platform/issues/190)
 
 **NEXT:** DP-STATIC-190-02 [PLANNED] [Issue #190](https://github.com/Rofikali/design-platform/issues/190); DP-M3-VECTOR-01 [PLANNED]; DP-M3-PRECISION-01 [PLANNED]; DP-SEC-01 [BLOCKED] [Issue #118](https://github.com/Rofikali/design-platform/issues/118); DP-M1-ACC-02 [BLOCKED] [Issue #82](https://github.com/Rofikali/design-platform/issues/82); DP-M1-BG-09 [PLANNED] [Issue #85](https://github.com/Rofikali/design-platform/issues/85)
 
-**Feature budget:** DP-STATIC-190 — 0/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
+**Feature budget:** DP-STATIC-190 — 1/5 PRs recorded since 2026-11-21. No sixth PR for the same feature; close it as done/partial with gaps, then advance. Historical table PRs are grandfathered.
 
 **Review gate:** Owner-authorized autopilot may self-review and merge eligible PRs with zero mandatory human approvals after required exact-head/integration CI, security, branch rules and review-thread gates pass. Never present self-review as independent approval. No automatic publishing or deployment.
 
@@ -71,7 +71,7 @@
 | DP-SEC-185-01 — Remediate strict JavaScript and Rust dependency audit failures | MERGED | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | PR #182 merged after 7/7 exact-head jobs passed; exact dependency blobs and 6/6 applicable integrated main jobs verified. Issue #185 closed; remaining risks tracked separately. |
 | DP-SEC-185-02 — Verify integrated main after security remediation | MERGED | [PR #182](https://github.com/Rofikali/design-platform/pull/182) [Issue #185](https://github.com/Rofikali/design-platform/issues/185) | Verified main CI 47990795640, audit 47990795620 and devcontainer 47990795534 all successful; cross-browser passed on exact PR head, no push-triggered main run. Scoped #185 closed. |
 | DP-BUILD-187-01 — Align supported Node runtime and reproducible build pins | MERGED | [PR #189](https://github.com/Rofikali/design-platform/pull/189) [Issue #187](https://github.com/Rofikali/design-platform/issues/187) | PR #189 exact-head CI, cross-browser, audit and devcontainer passed; merged at 95b4b1db. Latest main 338be1e6 CI/audit/devcontainer pass. Node 22.23.5 pins integrated; issue #187 closure still separate. |
-| DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate | READY | [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | Run 48016480882 passed 290 app tests and three-browser CSP/privacy/export; zero advisories on temporary candidate. Recover exact lock bytes, verify scoped major overrides and open bounded PR; canonical audit still 7. |
+| DP-STATIC-190-01 — Reconcile and promote reviewed dependency candidate | CI_PENDING | [PR #196](https://github.com/Rofikali/design-platform/pull/196) [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | PR #196 adopts digest-identical recovered lock from run 48016480882; direct pins unchanged, scoped overrides, installed-parent probe. Exact-head required CI and integration pending. |
 | DP-STATIC-190-02 — Separate explicit static production profile | PLANNED | [Issue #190](https://github.com/Rofikali/design-platform/issues/190) | Preserve historical WASM adapter and existing CI; introduce explicit TypeScript-only static profile, scoped build contract and acceptance tests. No wholesale diagnostic merge or release. |
 
 <!-- milestone-sync:end -->
