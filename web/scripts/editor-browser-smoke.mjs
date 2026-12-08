@@ -833,6 +833,27 @@ async function main() {
       return status.role === "status" && status.live === "polite" && status.atomic === "true" && status.text.includes("New text") ? status : null;
     }, 5_000);
     if (!selectionStatus) throw new Error("Selecting an element did not expose a polite, descriptive selection announcement.");
+    const tabUntilFocused = async (description, focusedExpression, maxTabs = 50) => {
+      for (let tab = 0; tab < maxTabs; tab += 1) {
+        await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+        await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+        if (await evaluate(focusedExpression)) return;
+      }
+      const focus = await evaluate("JSON.stringify({ tag: document.activeElement?.tagName || '', label: document.activeElement?.getAttribute('aria-label') || '', text: document.activeElement?.textContent?.trim() || '' })");
+      throw new Error(`Keyboard Tab order did not reach ${description}. Current focus: ${focus}`);
+    };
+    // Wait for committed snapshots rather than racing the 300ms edit debounce.
+    const editedTextId = await evaluate("Array.from(document.querySelectorAll('.design-element')).find(node => node.textContent.includes('New text'))?.dataset.elementId || ''");
+    if (!editedTextId) throw new Error("New text element has no stable ID");
+    const savedEditedElement = "(() => { const saved = JSON.parse(localStorage.getItem('design-platform:document:v1') || 'null'); return saved?.elements?.length === " + (fixtureCount + 2) + " ? saved.elements.find(item => item.id === " + JSON.stringify(editedTextId) + ") || null : null; })()";
+    const waitForSavedEdit = (description, predicate) => waitForPage(description, savedEditedElement, value => Boolean(value && predicate(value)));
+    const activateHistoryWithKeyboard = async label => {
+      await tabUntilFocused(label + " button",
+        "document.activeElement === Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === " + JSON.stringify(label) + " && !button.disabled)");
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
+    };
+    await waitForSavedEdit("added elements committed before text edit", item => item.kind?.text === "New text");
     const editTextExpression = `(() => {
       const field = document.querySelector('textarea');
       const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
@@ -842,6 +863,17 @@ async function main() {
     })()`;
     await evaluate(editTextExpression);
     await waitForPage("text edit visible", "document.querySelector('.design-page')?.innerText || ''", value => value.includes("Browser interaction proof"));
+    await waitForSavedEdit("text edit committed", item => item.kind?.text === "Browser interaction proof");
+    await activateHistoryWithKeyboard("Undo");
+    await waitForPage("keyboard undo restores prior text", "document.querySelector('.design-page')?.innerText || ''", value => !value.includes("Browser interaction proof"));
+    await waitForSavedEdit("keyboard text undo persisted", item => item.kind?.text === "New text");
+    await activateHistoryWithKeyboard("Redo");
+    await waitForPage("keyboard redo restores edited text", "document.querySelector('.design-page')?.innerText || ''", value => value.includes("Browser interaction proof"));
+    await waitForSavedEdit("keyboard text redo persisted", item => item.kind?.text === "Browser interaction proof");
+    // Snapshot restore resets selection; select the edited element again.
+    await evaluate("Array.from(document.querySelectorAll('.design-element')).find(node => node.dataset.elementId === " + JSON.stringify(editedTextId) + ")?.click(); true");
+    await waitForPage("edited text selected after redo", "document.querySelector('textarea')?.value || ''", value => value === "Browser interaction proof");
+
 
     const initialPosition = await evaluate("(() => { const item = Array.from(document.querySelectorAll('.design-element')).find(element => element.textContent.includes('Browser interaction proof')); return { left: parseFloat(item.style.left), top: parseFloat(item.style.top) }; })()");
     await evaluate("(() => { const field = document.querySelector('input[type=color]'); field.value = '#ff0000'; field.dispatchEvent(new Event('input', { bubbles: true })); field.dispatchEvent(new Event('change', { bubbles: true })); const size = document.querySelector('input[aria-label=\"Font size\"]'); size.value = '36'; size.dispatchEvent(new Event('input', { bubbles: true })); size.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('button[aria-label=\"Move right\"]')?.click(); return true; })()");
@@ -864,15 +896,11 @@ async function main() {
       throw new Error(`Selected element size controls do not expose the actual minimum geometry size: ${JSON.stringify(sizeControls)}`);
     }
     const beforeKeyboardResize = await selectedTextGeometry();
-    const tabUntilFocused = async (description, focusedExpression, maxTabs = 50) => {
-      for (let tab = 0; tab < maxTabs; tab += 1) {
-        await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
-        await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
-        if (await evaluate(focusedExpression)) return;
-      }
-      const focus = await evaluate("JSON.stringify({ tag: document.activeElement?.tagName || '', label: document.activeElement?.getAttribute('aria-label') || '', text: document.activeElement?.textContent?.trim() || '' })");
-      throw new Error(`Keyboard Tab order did not reach ${description}. Current focus: ${focus}`);
-    };
+    await waitForSavedEdit("style and position committed before width edit", item =>
+      item.kind?.text === "Browser interaction proof" &&
+      item.kind?.font_size === 36 && item.kind?.color === "#ff0000" &&
+      item.x === beforeKeyboardResize.left && item.width === beforeKeyboardResize.width);
+
     // Reach the width field through the browser's actual Tab order; do not call
     // focus() or select() in page JavaScript.
     await tabUntilFocused(
@@ -895,23 +923,27 @@ async function main() {
       throw new Error(`Keyboard width control did not resize the selected element: ${JSON.stringify({ beforeKeyboardResize, afterKeyboardResize })}`);
     }
 
-    // Undo/redo are also keyboard-only: traverse the native Tab order and
-    // activate the focused controls with Space, never element.click().
-    await delay(500);
-    await tabUntilFocused(
-      "Undo button",
-      "document.activeElement === Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === 'Undo')",
-    );
-    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
-    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
-    await waitForPage("keyboard undo restores prior text", "document.querySelector('.design-page')?.innerText || ''", value => !value.includes("Browser interaction proof"));
-    await tabUntilFocused(
-      "Redo button",
-      "document.activeElement === Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === 'Redo')",
-    );
-    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
-    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
-    await waitForPage("keyboard redo restores edited text", "document.querySelector('.design-page')?.innerText || ''", value => value.includes("Browser interaction proof"));
+    // The last committed edit is width, not the earlier text edit.
+    // Verify geometry and preservation of text/style through keyboard history.
+    await waitForSavedEdit("keyboard width edit committed", item => item.width === afterKeyboardResize.width);
+    await activateHistoryWithKeyboard("Undo");
+    await waitFor("keyboard undo restores prior width", async () => {
+      const value = await selectedTextGeometry();
+      return value.width === beforeKeyboardResize.width &&
+        value.left === beforeKeyboardResize.left && value.top === beforeKeyboardResize.top &&
+        value.height === beforeKeyboardResize.height ? value : null;
+    });
+    await waitForSavedEdit("keyboard width undo persisted", item => item.width === beforeKeyboardResize.width &&
+      item.kind?.text === "Browser interaction proof" && item.kind?.font_size === 36 && item.kind?.color === "#ff0000");
+    await activateHistoryWithKeyboard("Redo");
+    await waitFor("keyboard redo restores edited width", async () => {
+      const value = await selectedTextGeometry();
+      return value.width === afterKeyboardResize.width &&
+        value.left === afterKeyboardResize.left && value.top === afterKeyboardResize.top &&
+        value.height === afterKeyboardResize.height ? value : null;
+    });
+    await waitForSavedEdit("keyboard width redo persisted", item => item.width === afterKeyboardResize.width &&
+      item.kind?.text === "Browser interaction proof" && item.kind?.font_size === 36 && item.kind?.color === "#ff0000");
     // Assert the live document still contains both newly added elements after
     // keyboard undo/redo, then wait for the *persisted* debounced autosave
     // before reloading. A fixed sleep can reload before the final save.
