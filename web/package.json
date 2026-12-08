@@ -20,7 +20,7 @@
     "test:export-cross-browser": "node scripts/export-cross-browser.mjs"
   },
   "dependencies": {
-    "nuxt": "4.6.4",
+    "nuxt": "4.7.1",
     "vue": "3.5.45"
   },
   "devDependencies": {
@@ -31,7 +31,8 @@
   },
   "pnpm": {
     "overrides": {
-      "node-forge": "1.4.2"
+      "node-forge": "1.4.2",
+      "@mapbox/node-pre-gyp>tar": "8.0.2"
     }
   }
 }
