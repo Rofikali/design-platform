@@ -16,3 +16,7 @@
 ## Historical policy (superseded)
 
 The previous policy established on 2026-11-21 limited opened feature PRs to five. Its dated evidence and outcomes remain preserved in Git history and the ledger. It was not a security or branch-protection requirement; this reviewed change replaces the numerical ceiling with acceptance and historical identity controls.
+
+## Integration evidence
+
+PR #197 merged at 80fad7881b630e82dc59172ce794ff504b7e7e3b; both integrated main workflows 48022830243 and 48022830067 succeeded. PR #198 was retargeted to main after verification. Main's tree is identical to the earlier #197 branch head (comparison reports zero changed paths). This synchronization commit brings that exact current main into the PR ancestry, preserving all history and requiring fresh CI on the new exact head. Prior stacked CI is historical, not a substitute for retargeted acceptance.
