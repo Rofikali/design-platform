@@ -4,6 +4,8 @@ import {createRequire} from 'node:module';
 import {readdirSync,readFileSync,realpathSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
+const expected=process.argv[2];
+assert.ok(process.argv.length===3&&['10.2.6','11.0.10'].includes(expected),'explicit expected version required');
 const store=resolve('node_modules/.pnpm');
 const parents=readdirSync(store).filter(n=>/^readdir-glob@3\.0\.0(?:_|$)/.test(n));
 assert.ok(parents.length>0&&parents.length<=8,'unexpected parent inventory');
@@ -19,13 +21,13 @@ for(const entry of parents){
   try{const m=JSON.parse(readFileSync(join(dir,'package.json'),'utf8'));if(m.name==='minimatch'){version=m.version;break;}}catch{}
   dir=resolve(dir,'..');
  }
- assert.equal(version,'11.0.10','scoped override did not resolve at parent');
+ assert.equal(version,expected,'unexpected parent-resolved version');
  const mm=require('minimatch');
  assert.equal(typeof mm.Minimatch,'function');
  assert.equal(new mm.Minimatch('**/*.txt').match('nested/b.txt'),true);
  assert.equal(new mm.Minimatch('**/*.txt').match('nested/b.bin'),false);
- const ReaddirGlob=require(parent);
- assert.equal(typeof ReaddirGlob,'function');
+ const readdirGlob=require(parent);
+ assert.equal(typeof readdirGlob,'function');
  const root=mkdtempSync(join(tmpdir(),'dp-glob-'));
  try{
   mkdirSync(join(root,'nested'));
@@ -34,7 +36,8 @@ for(const entry of parents){
   writeFileSync(join(root,'nested/c.bin'),'c');
   writeFileSync(join(root,'.hidden.txt'),'h');
   const matches=await new Promise((ok,fail)=>{
-   const seen=[];const glob=new ReaddirGlob(root,{pattern:'**/*.txt',nodir:true,dot:false});
+   const seen=[];const glob=readdirGlob(root,{pattern:'**/*.txt',nodir:true,dot:false});
+   assert.ok(glob&&typeof glob.on==='function'&&typeof glob.once==='function','factory did not return event emitter');
    const timer=setTimeout(()=>fail(Error('glob probe timeout')),10000);
    glob.on('match',m=>{if(typeof m?.relative!=='string'){clearTimeout(timer);fail(Error('unexpected match shape'));return;}seen.push(m.relative);});
    glob.once('error',e=>{clearTimeout(timer);fail(e);});

@@ -35,6 +35,8 @@ jobs:
           test ! -e generated/design-wasm
           pnpm install --frozen-lockfile --ignore-scripts
           test ! -e generated/design-wasm
+      - name: Verify baseline parent factory compatibility
+        run: node scripts/native-free-minimatch-probe.mjs 10.2.6
       - name: Prepare isolated dependency remediation candidate
         run: |
           node scripts/native-free-dependency-experiment.mjs
@@ -42,7 +44,7 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
           test ! -e generated/design-wasm
           sha256sum package.json pnpm-lock.yaml
-          node scripts/native-free-minimatch-probe.mjs
+          node scripts/native-free-minimatch-probe.mjs 11.0.10
       - name: Actual TypeScript checks
         run: |
           pnpm exec nuxt typecheck
